@@ -1,0 +1,2765 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f4c81" />
+  <meta name="description" content="Visor móvil y offline de presupuestos de obra en formato FIEBDC-3 (.bc3)" />
+  <title>Visor BC3</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230f4c81%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231e78c8%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22url(%23bg)%22%2F%3E%0A%20%20%3Crect%20x%3D%2296%22%20y%3D%2288%22%20width%3D%22320%22%20height%3D%22336%22%20rx%3D%2228%22%20fill%3D%22%23ffffff%22%20opacity%3D%220.96%22%2F%3E%0A%20%20%3Crect%20x%3D%22132%22%20y%3D%22136%22%20width%3D%22160%22%20height%3D%2224%22%20rx%3D%2212%22%20fill%3D%22%230f4c81%22%2F%3E%0A%20%20%3Crect%20x%3D%22132%22%20y%3D%22186%22%20width%3D%22248%22%20height%3D%2216%22%20rx%3D%228%22%20fill%3D%22%23cbd5e1%22%2F%3E%0A%20%20%3Crect%20x%3D%22132%22%20y%3D%22218%22%20width%3D%22210%22%20height%3D%2216%22%20rx%3D%228%22%20fill%3D%22%23cbd5e1%22%2F%3E%0A%20%20%3Crect%20x%3D%22132%22%20y%3D%22266%22%20width%3D%22248%22%20height%3D%222%22%20fill%3D%22%23e2e8f0%22%2F%3E%0A%20%20%3Crect%20x%3D%22132%22%20y%3D%22294%22%20width%3D%22120%22%20height%3D%2220%22%20rx%3D%2210%22%20fill%3D%22%231e78c8%22%2F%3E%0A%20%20%3Crect%20x%3D%22284%22%20y%3D%22294%22%20width%3D%2296%22%20height%3D%2220%22%20rx%3D%2210%22%20fill%3D%22%2310b981%22%2F%3E%0A%20%20%3Crect%20x%3D%22132%22%20y%3D%22338%22%20width%3D%22148%22%20height%3D%2220%22%20rx%3D%2210%22%20fill%3D%22%2364748b%22%2F%3E%0A%20%20%3Crect%20x%3D%22300%22%20y%3D%22338%22%20width%3D%2280%22%20height%3D%2220%22%20rx%3D%2210%22%20fill%3D%22%230f4c81%22%2F%3E%0A%20%20%3Ctext%20x%3D%22256%22%20y%3D%22400%22%20text-anchor%3D%22middle%22%20font-family%3D%22Segoe%20UI%2C%20Arial%2C%20sans-serif%22%20font-weight%3D%22800%22%20font-size%3D%2238%22%20fill%3D%22%230f4c81%22%3EBC3%3C%2Ftext%3E%0A%3C%2Fsvg%3E%0A" />
+    <style>
+:root {
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --surface-alt: #f8fafc;
+  --primary: #0f4c81;
+  --primary-light: #e0f2fe;
+  --accent: #0284c7;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --text-light: #64748b;
+  --border: #e2e8f0;
+  --success: #059669;
+  --success-bg: #ecfdf5;
+  --radius: 14px;
+  --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+/* Header */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(15, 76, 129, 0.25);
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.header-titles {
+  min-width: 0;
+  flex: 1;
+}
+
+.header-titles h1 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-subtitle {
+  display: block;
+  font-size: 0.76rem;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.icon-btn:active {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.pill-btn {
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Main */
+.app-main {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 14px 12px 48px;
+}
+
+/* Welcome */
+.hero-card {
+  background: var(--surface);
+  border-radius: 18px;
+  padding: 28px 20px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  border: 2px dashed var(--border);
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.hero-card.dragover {
+  border-color: var(--accent);
+  background: var(--primary-light);
+}
+
+.hero-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 14px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: 0.5px;
+}
+
+.hero-card h2 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+}
+
+.hero-card p {
+  margin: 0 0 20px;
+  color: var(--text-muted);
+  font-size: 0.94rem;
+}
+
+.primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 22px;
+  border-radius: 12px;
+  background: var(--primary);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 76, 129, 0.22);
+}
+
+.primary-btn:active {
+  transform: scale(0.98);
+}
+
+.hint-text {
+  margin-top: 14px !important;
+  margin-bottom: 0 !important;
+  font-size: 0.8rem !important;
+  color: var(--text-light) !important;
+}
+
+/* Recent */
+.recent-section {
+  margin-top: 22px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding: 0 4px;
+}
+
+.section-heading h3 {
+  margin: 0;
+  font-size: 0.96rem;
+  color: var(--text-muted);
+}
+
+.badge-offline {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.recent-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.recent-item-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.recent-item-title {
+  font-weight: 600;
+  font-size: 0.96rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-item-meta {
+  font-size: 0.78rem;
+  color: var(--text-light);
+  margin-top: 2px;
+}
+
+.delete-recent-btn {
+  border: none;
+  background: #f1f5f9;
+  color: var(--text-light);
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+/* Search */
+.search-bar-wrap {
+  margin-bottom: 10px;
+}
+
+.search-input-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0 12px;
+  box-shadow: var(--shadow);
+}
+
+.search-icon {
+  color: var(--text-light);
+  flex-shrink: 0;
+}
+
+#search-input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: 11px 10px;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.clear-btn {
+  border: none;
+  background: #e2e8f0;
+  color: var(--text-muted);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+/* Breadcrumbs */
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 6px;
+  padding: 4px 2px 10px;
+  scrollbar-width: none;
+}
+
+.breadcrumbs::-webkit-scrollbar {
+  display: none;
+}
+
+.crumb-btn {
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  max-width: 190px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crumb-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
+
+.crumb-sep {
+  color: var(--text-light);
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+/* Node Summary */
+.node-summary-card {
+  background: linear-gradient(135deg, #0f4c81, #165f9e);
+  color: #ffffff;
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+
+.node-summary-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.node-code {
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.18);
+  padding: 2px 8px;
+  border-radius: 6px;
+  display: inline-block;
+  margin-bottom: 4px;
+}
+
+.node-title {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.node-summary-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.node-count {
+  font-size: 0.82rem;
+  opacity: 0.9;
+}
+
+.node-total {
+  font-size: 1.18rem;
+  font-weight: 800;
+}
+
+/* Item cards */
+.items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.item-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.item-card:active {
+  background: var(--surface-alt);
+}
+
+.item-card.is-chapter {
+  border-left: 4px solid var(--primary);
+}
+
+.item-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.item-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.badge-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-light);
+  padding: 2px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 155px;
+}
+
+.badge-unit {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: #f1f5f9;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.badge-chapter {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #0369a1;
+  background: #e0f2fe;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.item-amount {
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.item-summary {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.item-card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--text-light);
+}
+
+.item-tags {
+  display: flex;
+  gap: 6px;
+}
+
+.mini-tag {
+  font-size: 0.7rem;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #f1f5f9;
+  color: var(--text-muted);
+}
+
+/* Detail View */
+.detail-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+
+.detail-header-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.detail-title {
+  margin: 0 0 12px;
+  font-size: 1.12rem;
+  line-height: 1.35;
+}
+
+.detail-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.metric-box {
+  text-align: center;
+}
+
+.metric-label {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-light);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.metric-value {
+  display: block;
+  font-size: 0.96rem;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.metric-value.highlight {
+  color: var(--primary);
+}
+
+.detail-section-title {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.detail-description {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Tables on mobile */
+.table-scroll {
+  overflow-x: auto;
+  margin: 0 -4px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.data-table th {
+  text-align: left;
+  font-size: 0.74rem;
+  color: var(--text-light);
+  font-weight: 700;
+  padding: 6px 6px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.data-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: top;
+}
+
+.data-table td.num, .data-table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.data-table tr.subtotal-row {
+  background: #f8fafc;
+  font-weight: 700;
+}
+
+.decomp-row {
+  cursor: pointer;
+}
+
+.decomp-row:hover {
+  background: #f8fafc;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 36px 16px;
+  color: var(--text-light);
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0f172a;
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  z-index: 100;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+</style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-left">
+      <button id="btn-back" class="icon-btn hidden" aria-label="Volver">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
+      <div class="header-titles">
+        <h1 id="header-title">Visor BC3</h1>
+        <span id="header-subtitle" class="header-subtitle hidden"></span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-install" class="pill-btn hidden">Instalar</button>
+      <button id="btn-home" class="icon-btn hidden" aria-label="Inicio / Archivos" title="Cambiar archivo">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- Vista de inicio / selector de archivo -->
+    <section id="welcome-view" class="view">
+      <div class="hero-card" id="drop-zone">
+        <div class="hero-icon">BC3</div>
+        <h2>Abre tu presupuesto</h2>
+        <p>Consulta capítulos, descripciones completas, precios y mediciones en obra (.bc3, .dbz de CYPE y .pzh de Presto 8.x), 100% offline.</p>
+        <label class="primary-btn" for="file-input">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Seleccionar .bc3 / .dbz / .pzh
+        </label>
+        <!-- Sin restricción estricta de MIME para que Android permita elegir .bc3 desde cualquier carpeta/app -->
+        <input id="file-input" type="file" class="sr-only" />
+        <p class="hint-text">También puedes arrastrar el archivo aquí en el ordenador.</p>
+      </div>
+
+      <div id="recent-section" class="recent-section hidden">
+        <div class="section-heading">
+          <h3>Guardados en el dispositivo</h3>
+          <span class="badge-offline">Offline</span>
+        </div>
+        <div id="recent-list" class="recent-list"></div>
+      </div>
+    </section>
+
+    <!-- Vista de navegación del presupuesto -->
+    <section id="budget-view" class="view hidden">
+      <div class="search-bar-wrap">
+        <div class="search-input-box">
+          <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input id="search-input" type="search" placeholder="Buscar por código, título o descripción..." autocomplete="off" />
+          <button id="btn-clear-search" class="clear-btn hidden" aria-label="Limpiar búsqueda">✕</button>
+        </div>
+      </div>
+
+      <nav id="breadcrumbs" class="breadcrumbs" aria-label="Ruta del presupuesto"></nav>
+
+      <div id="current-node-summary" class="node-summary-card"></div>
+
+      <div id="items-list" class="items-list"></div>
+    </section>
+
+    <!-- Vista de detalle completo de partida / concepto -->
+    <section id="detail-view" class="view hidden">
+      <div id="detail-content" class="detail-content"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script>
+(() => {
+/**
+ * Parser robusto para el formato estándar FIEBDC-3 (.bc3)
+ * Soporta codificaciones UTF-8, Windows-1252 (ANSI) y CP850 (MS-DOS / Presto antiguo).
+ */
+
+const CP850_MAP = {
+  0x80: 'Ç', 0x81: 'ü', 0x82: 'é', 0x83: 'â', 0x84: 'ä', 0x85: 'à', 0x86: 'å', 0x87: 'ç',
+  0x88: 'ê', 0x89: 'ë', 0x8A: 'è', 0x8B: 'ï', 0x8C: 'î', 0x8D: 'ì', 0x8E: 'Ä', 0x8F: 'Å',
+  0x90: 'É', 0x91: 'æ', 0x92: 'Æ', 0x93: 'ô', 0x94: 'ö', 0x95: 'ò', 0x96: 'û', 0x97: 'ù',
+  0x98: 'ÿ', 0x99: 'Ö', 0x9A: 'Ü', 0x9B: 'ø', 0x9C: '£', 0x9D: 'Ø', 0x9E: '×', 0x9F: 'ƒ',
+  0xA0: 'á', 0xA1: 'í', 0xA2: 'ó', 0xA3: 'ú', 0xA4: 'ñ', 0xA5: 'Ñ', 0xA6: 'ª', 0xA7: 'º',
+  0xA8: '¿', 0xA9: '®', 0xAA: '¬', 0xAB: '½', 0xAC: '¼', 0xAD: '¡', 0xAE: '«', 0xAF: '»',
+  0xB5: 'Á', 0xB6: 'Â', 0xB7: 'À', 0xB8: '©', 0xC6: 'ã', 0xC7: 'Ã', 0xD0: 'ð', 0xD1: 'Ð',
+  0xD2: 'Ê', 0xD3: 'Ë', 0xD4: 'È', 0xD5: '€', 0xD6: 'Í', 0xD7: 'Î', 0xD8: 'Ï', 0xDE: 'Ì',
+  0xE0: 'Ó', 0xE1: 'ß', 0xE2: 'Ô', 0xE3: 'Ò', 0xE4: 'õ', 0xE5: 'Õ', 0xE6: 'µ', 0xE7: 'þ',
+  0xE8: 'Þ', 0xE9: 'Ú', 0xEA: 'Û', 0xEB: 'Ù', 0xEC: 'ý', 0xED: 'Ý', 0xF1: '±', 0xF5: '§',
+  0xF8: '°', 0xFD: '²', 0xFE: '■'
+};
+
+function decodeCP850(bytes) {
+  let out = '';
+  for (let i = 0; i < bytes.length; i++) {
+    const b = bytes[i];
+    if (b < 0x80) {
+      out += String.fromCharCode(b);
+    } else {
+      out += CP850_MAP[b] || String.fromCharCode(b);
+    }
+  }
+  return out;
+}
+
+function decodeBuffer(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  // Inspeccionar primeros ~600 bytes buscando ~V|...|ANSI/850/UTF-8
+  let asciiHead = '';
+  const headLen = Math.min(bytes.length, 600);
+  for (let i = 0; i < headLen; i++) {
+    asciiHead += bytes[i] < 128 ? String.fromCharCode(bytes[i]) : '?';
+  }
+  const vMatch = asciiHead.match(/~V\|([^\r\n]+)/i);
+  const vUpper = vMatch ? vMatch[1].toUpperCase() : '';
+
+  if (vUpper.includes('|850|') || vUpper.includes('|850\\') || vUpper.includes('CP850')) {
+    return decodeCP850(bytes);
+  }
+  if (vUpper.includes('UTF-8') || vUpper.includes('UTF8')) {
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+  // Intentar UTF-8 estricto primero si no dice ANSI explícitamente
+  if (!vUpper.includes('ANSI') && !vUpper.includes('437')) {
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch (_) {
+      // Fallback a Windows-1252
+    }
+  }
+  return new TextDecoder('windows-1252').decode(bytes);
+}
+
+function parseNumber(val, fallback = 0) {
+  if (val === undefined || val === null) return fallback;
+  const s = String(val).trim().replace(',', '.');
+  if (!s) return fallback;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function splitRecords(text) {
+  // Normalizar BOM si existe
+  const clean = text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text;
+  const lines = clean.split(/\r?\n/);
+  const records = [];
+  let current = null;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.startsWith('~')) {
+      if (current !== null) records.push(current);
+      current = line;
+    } else if (current !== null) {
+      current += '\n' + line;
+    }
+  }
+  if (current !== null) records.push(current);
+  return records;
+}
+function parseBC3(arrayBuffer, fileName = 'presupuesto.bc3') {
+  const text = decodeBuffer(arrayBuffer);
+  const rawRecords = splitRecords(text);
+
+  const meta = {
+    fileName,
+    software: '',
+    version: '',
+    owner: '',
+    date: '',
+    currency: '€',
+    decimals: {
+      medicion: 2,
+      precio: 2,
+      importe: 2,
+      rendimiento: 3
+    }
+  };
+
+  /** @type {Map<string, any>} */
+  const concepts = new Map();
+  /** @type {Map<string, Array<{code: string, factor: number, yieldVal: number}>>} */
+  const decompositions = new Map();
+  /** @type {Map<string, string>} */
+  const texts = new Map();
+  /** @type {Map<string, any>} */
+  const measurements = new Map();
+
+  let rootCode = null;
+  const childCodes = new Set();
+
+  for (const rec of rawRecords) {
+    // Formato: ~TIPO|campo1|campo2|...
+    const pipeIdx = rec.indexOf('|');
+    if (pipeIdx === -1) continue;
+    const type = rec.slice(1, pipeIdx).trim().toUpperCase();
+    const fields = rec.slice(pipeIdx + 1).split('|');
+
+    if (type === 'V') {
+      meta.owner = (fields[0] || '').trim();
+      meta.version = (fields[1] || '').trim();
+      meta.software = (fields[2] || '').trim();
+      const dateRaw = (fields[4] || '').trim();
+      if (dateRaw) meta.date = dateRaw;
+    } else if (type === 'K') {
+      // ~K|dn\dd\ds\dr\di\dp\dc\dm\divisa|...
+      // Buscar divisa en campos
+      for (const f of fields) {
+        const sub = f.split('\\');
+        if (sub.length >= 9) {
+          const dn = parseInt(sub[0], 10);
+          const dd = parseInt(sub[1], 10);
+          const di = parseInt(sub[4], 10);
+          const dr = parseInt(sub[3], 10);
+          if (!Number.isNaN(dn)) meta.decimals.medicion = Math.min(Math.max(dn, 0), 4);
+          if (!Number.isNaN(dd)) meta.decimals.precio = Math.min(Math.max(dd, 0), 4);
+          if (!Number.isNaN(di)) meta.decimals.importe = Math.min(Math.max(di, 0), 4);
+          if (!Number.isNaN(dr)) meta.decimals.rendimiento = Math.min(Math.max(dr, 0), 4);
+          const cur = (sub[8] || '').trim().toUpperCase();
+          if (cur === 'EUR' || cur === '€') meta.currency = '€';
+          else if (cur) meta.currency = cur;
+        }
+      }
+    } else if (type === 'C') {
+      const code = (fields[0] || '').trim();
+      if (!code) continue;
+      const unit = (fields[1] || '').trim();
+      const summary = (fields[2] || '').trim();
+      const priceParts = (fields[3] || '').split('\\');
+      const price = parseNumber(priceParts[0], 0);
+      const date = (fields[4] || '').trim();
+      const cType = (fields[5] || '0').trim();
+
+      if (code.endsWith('##') && !rootCode) {
+        rootCode = code;
+      }
+
+      concepts.set(code, {
+        code,
+        unit,
+        summary,
+        price,
+        date,
+        type: cType,
+        isRoot: code.endsWith('##'),
+        isChapter: code.endsWith('#') && !code.endsWith('##')
+      });
+    } else if (type === 'D') {
+      const parentCode = (fields[0] || '').trim();
+      if (!parentCode) continue;
+      const list = decompositions.get(parentCode) || [];
+      // Los hijos suelen estar en fields[1], aunque si hay más bloques separados por | los recorremos
+      for (let fi = 1; fi < fields.length; fi++) {
+        const rawChildren = fields[fi];
+        if (!rawChildren || !rawChildren.trim()) continue;
+        const parts = rawChildren.split('\\');
+        for (let i = 0; i < parts.length; i += 3) {
+          const childCode = (parts[i] || '').trim();
+          if (!childCode) continue;
+          const factor = parts[i + 1] !== undefined && parts[i + 1].trim() !== ''
+            ? parseNumber(parts[i + 1], 1)
+            : 1;
+          const yieldVal = parts[i + 2] !== undefined && parts[i + 2].trim() !== ''
+            ? parseNumber(parts[i + 2], 1)
+            : 1;
+          list.push({ code: childCode, factor, yieldVal });
+          childCodes.add(childCode);
+        }
+      }
+      decompositions.set(parentCode, list);
+    } else if (type === 'T') {
+      const code = (fields[0] || '').trim();
+      if (!code) continue;
+      // Unir el resto de campos por si el texto contenía algún '|'
+      const fullText = fields.slice(1).join('|').replace(/\|\s*$/, '').trim();
+      if (fullText) {
+        texts.set(code, fullText);
+      }
+    } else if (type === 'M') {
+      // ~M|[PADRE\]HIJO|POSICION|MEDICION_TOTAL|TIPO\COMENTARIO\UDS\LARGO\ANCHO\ALTO\...|ETIQUETA|
+      const rawRel = (fields[0] || '').trim();
+      if (!rawRel) continue;
+      let parent = '';
+      let child = rawRel;
+      if (rawRel.includes('\\')) {
+        const idx = rawRel.indexOf('\\');
+        parent = rawRel.slice(0, idx).trim();
+        child = rawRel.slice(idx + 1).trim();
+      }
+      const key = parent ? `${parent}\\${child}` : child;
+      const total = parseNumber(fields[2], 0);
+      const rawLines = (fields[3] || '').split('\\');
+      const lines = [];
+
+      for (let i = 0; i < rawLines.length; i += 6) {
+        // Evitar último elemento vacío tras barra invertida final
+        if (i === rawLines.length - 1 && rawLines[i].trim() === '') break;
+        const lineType = (rawLines[i] || '').trim();
+        const comment = (rawLines[i + 1] || '').trim();
+        const udsRaw = (rawLines[i + 2] || '').trim();
+        const lenRaw = (rawLines[i + 3] || '').trim();
+        const widRaw = (rawLines[i + 4] || '').trim();
+        const heiRaw = (rawLines[i + 5] || '').trim();
+
+        const hasDims = udsRaw !== '' || lenRaw !== '' || widRaw !== '' || heiRaw !== '';
+        let partial = null;
+        if (hasDims && lineType !== '1' && lineType !== '2') {
+          const u = udsRaw !== '' ? parseNumber(udsRaw, 1) : 1;
+          const l = lenRaw !== '' ? parseNumber(lenRaw, 1) : 1;
+          const w = widRaw !== '' ? parseNumber(widRaw, 1) : 1;
+          const h = heiRaw !== '' ? parseNumber(heiRaw, 1) : 1;
+          partial = u * l * w * h;
+        }
+
+        if (comment || hasDims || lineType) {
+          lines.push({
+            type: lineType,
+            comment,
+            uds: udsRaw,
+            length: lenRaw,
+            width: widRaw,
+            height: heiRaw,
+            partial
+          });
+        }
+      }
+
+      measurements.set(key, {
+        parent,
+        child,
+        total,
+        lines
+      });
+    }
+  }
+
+  // Determinar nodo raíz si no había ##
+  if (!rootCode) {
+    for (const [code] of decompositions) {
+      if (!childCodes.has(code)) {
+        rootCode = code;
+        break;
+      }
+    }
+  }
+  if (!rootCode && concepts.size > 0) {
+    rootCode = concepts.keys().next().value;
+  }
+
+  // Calcular precios efectivos de capítulos y partidas descompuestas
+  const computedPriceCache = new Map();
+  function getEffectivePrice(code, visited = new Set()) {
+    if (computedPriceCache.has(code)) return computedPriceCache.get(code);
+    if (visited.has(code)) return 0;
+
+    const concept = concepts.get(code);
+    const basePrice = concept ? concept.price : 0;
+    const children = decompositions.get(code);
+
+    if (!children || children.length === 0) {
+      computedPriceCache.set(code, basePrice);
+      return basePrice;
+    }
+
+    // Si tiene precio explícito > 0 y no es raíz ni capítulo, lo respetamos;
+    // para capítulos o conceptos con precio 0, sumamos sus hijos.
+    if (basePrice > 0 && concept && !concept.isChapter && !concept.isRoot) {
+      computedPriceCache.set(code, basePrice);
+      return basePrice;
+    }
+
+    const nextVisited = new Set(visited);
+    nextVisited.add(code);
+    let sum = 0;
+    let baseForPercent = 0;
+
+    for (const ch of children) {
+      if (ch.code.startsWith('%')) {
+        // Porcentaje sobre el acumulado anterior
+        sum += baseForPercent * (ch.yieldVal / 100) * ch.factor;
+      } else {
+        const chPrice = getEffectivePrice(ch.code, nextVisited);
+        const subtotal = chPrice * ch.factor * ch.yieldVal;
+        sum += subtotal;
+        baseForPercent += subtotal;
+      }
+    }
+
+    const finalPrice = sum > 0 ? sum : basePrice;
+    computedPriceCache.set(code, finalPrice);
+    return finalPrice;
+  }
+
+  if (rootCode) {
+    getEffectivePrice(rootCode);
+  }
+
+  function getMeasurement(parentCode, childCode) {
+    if (parentCode && measurements.has(`${parentCode}\\${childCode}`)) {
+      return measurements.get(`${parentCode}\\${childCode}`);
+    }
+    if (measurements.has(childCode)) {
+      return measurements.get(childCode);
+    }
+    return null;
+  }
+
+  return {
+    meta,
+    rootCode,
+    concepts,
+    decompositions,
+    texts,
+    measurements,
+    getEffectivePrice,
+    getMeasurement
+  };
+}
+
+
+/**
+ * Parser experimental para archivos propietarios Presto 8.8 (.pzh / .pzha)
+ * Devuelve la misma estructura de datos que parseBC3() para reutilizar toda la UI.
+ */
+
+const win1252 = new TextDecoder('windows-1252');
+
+function readCString(bytes, offset, maxEnd) {
+  let end = offset;
+  while (end < maxEnd && bytes[end] !== 0) end++;
+  return {
+    text: win1252.decode(bytes.subarray(offset, end)),
+    next: end + 1
+  };
+}
+
+function isValidCode13(bytes, offset) {
+  if (offset + 13 > bytes.length) return false;
+  let hasNonSpace = false;
+  for (let i = 0; i < 13; i++) {
+    const b = bytes[offset + i];
+    if (b < 0x20 || b > 0x7E) return false;
+    if (b !== 0x20) hasNonSpace = true;
+  }
+  return hasNonSpace;
+}
+
+function readCode13(bytes, offset) {
+  return win1252.decode(bytes.subarray(offset, offset + 13)).trim();
+}
+function parsePZH(arrayBuffer, fileName = 'presupuesto.pzh') {
+  const bytes = new Uint8Array(arrayBuffer);
+  const view = new DataView(arrayBuffer);
+
+  const readU32 = (off) => (off + 4 <= bytes.length ? view.getUint32(off, true) : 0);
+  const readF64 = (off) => (off + 8 <= bytes.length ? view.getFloat64(off, true) : 0);
+
+  // Leer slots de la cabecera (base 0x001e, 88 bytes cada slot)
+  const getSlot = (idx) => {
+    const base = 0x001e + idx * 88;
+    return {
+      count: readU32(base + 4),
+      start: readU32(base + 8),
+      end: readU32(base + 12)
+    };
+  };
+
+  const slotConcepts = getSlot(0);
+  const slotRelations = getSlot(1);
+  const slotTexts = getSlot(2);
+  const slotMeas = getSlot(4);
+
+  // Extraer título de obra de la cabecera (registro alrededor de 0x09c2)
+  let projectTitle = fileName.replace(/\.(pzh|pzha)$/i, '');
+  let prestoVersion = 'Presto 8.x';
+  if (bytes.length > 0x09e0) {
+    const hdrEnd = Math.min(bytes.length, 0x0b50);
+    // Buscar tag 0x01 ("8.0") y tag 0x03 (nombre de obra)
+    const verOff = 0x09c6;
+    if (bytes[verOff] === 0x01) {
+      const v = readCString(bytes, verOff + 1, hdrEnd);
+      if (v.text) prestoVersion = `Presto ${v.text}`;
+      // Buscar tag 0x03 cerca
+      for (let i = v.next; i < Math.min(hdrEnd, v.next + 10); i++) {
+        if (bytes[i] === 0x03) {
+          const t = readCString(bytes, i + 1, hdrEnd);
+          if (t.text.trim()) projectTitle = t.text.trim();
+          break;
+        }
+      }
+    }
+  }
+
+  const meta = {
+    fileName,
+    software: `${prestoVersion} (.pzh experimental)`,
+    version: prestoVersion,
+    owner: '',
+    date: '',
+    currency: '€',
+    decimals: {
+      medicion: 2,
+      precio: 2,
+      importe: 2,
+      rendimiento: 3
+    }
+  };
+
+  const concepts = new Map();
+  const decompositions = new Map();
+  const texts = new Map();
+  const measurements = new Map();
+
+  // 1. Parsear Conceptos (Slot 0)
+  const conceptStarts = [];
+  if (slotConcepts.start > 0 && slotConcepts.end > slotConcepts.start) {
+    let expectedId = 0;
+    const limit = Math.min(bytes.length - 20, slotConcepts.end);
+    for (let off = slotConcepts.start; off < limit; off++) {
+      if (readU32(off) === expectedId && isValidCode13(bytes, off + 4)) {
+        conceptStarts.push({ id: expectedId, off, code: readCode13(bytes, off + 4) });
+        expectedId++;
+        off += 16;
+        if (slotConcepts.count > 0 && expectedId >= slotConcepts.count) break;
+      }
+    }
+  }
+
+  const conceptById = new Map();
+  const conceptsWithText = [];
+  for (let i = 0; i < conceptStarts.length; i++) {
+    const { id, off, code } = conceptStarts[i];
+    const end = i + 1 < conceptStarts.length
+      ? conceptStarts[i + 1].off - 4
+      : Math.min(bytes.length, slotConcepts.end);
+
+    const hasText = bytes[off + 17] === 0x01 && (bytes[off + 18] & 0x01) === 1;
+    if (hasText) {
+      conceptsWithText.push(code);
+    }
+
+    let unit = '';
+    let summary = '';
+    let price = 0;
+
+    // Buscar campos TLV tras el código (off + 17)
+    let cursor = off + 17;
+    // Saltar flags fijos hasta encontrar tag 0x04 (origen), 0x05 (unidad) o 0x06 (resumen)
+    for (let k = cursor; k < end - 2; k++) {
+      if (bytes[k] === 0x04 && k + 1 < end && bytes[k + 1] >= 0x20) {
+        const s = readCString(bytes, k + 1, end);
+        k = s.next - 1;
+        // Tras 0x04 puede venir 0x05 (unidad) y 0x06 (resumen)
+        if (s.next < end && bytes[s.next] === 0x05) {
+          const u = readCString(bytes, s.next + 1, end);
+          unit = u.text.trim();
+          if (u.next < end && bytes[u.next] === 0x06) {
+            const r = readCString(bytes, u.next + 1, end);
+            summary = r.text.trim();
+            if (r.next + 9 <= end && bytes[r.next] === 0x07) {
+              const pVal = readF64(r.next + 1);
+              if (Number.isFinite(pVal)) price = pVal;
+            }
+          }
+        } else if (s.next < end && bytes[s.next] === 0x06) {
+          const r = readCString(bytes, s.next + 1, end);
+          summary = r.text.trim();
+          if (r.next + 9 <= end && bytes[r.next] === 0x07) {
+            const pVal = readF64(r.next + 1);
+            if (Number.isFinite(pVal)) price = pVal;
+          }
+        }
+        break;
+      }
+    }
+
+    const conceptObj = {
+      code,
+      unit,
+      summary: summary || code,
+      price,
+      date: '',
+      type: '0',
+      isRoot: false,
+      isChapter: !unit
+    };
+    concepts.set(code, conceptObj);
+    conceptById.set(id, code);
+  }
+
+  // 2. Parsear Relaciones Padre -> Hijo (Slot 1)
+  const relStarts = [];
+  if (slotRelations.start > 0 && slotRelations.end > slotRelations.start) {
+    let expectedId = 0;
+    const limit = Math.min(bytes.length - 38, slotRelations.end);
+    for (let off = slotRelations.start; off < limit; off++) {
+      if (
+        readU32(off) === expectedId &&
+        isValidCode13(bytes, off + 12) &&
+        isValidCode13(bytes, off + 25)
+      ) {
+        relStarts.push({ id: expectedId, off });
+        expectedId++;
+        off += 37;
+        if (slotRelations.count > 0 && expectedId >= slotRelations.count) break;
+      }
+    }
+  }
+
+  const parentSet = new Set();
+  const childSet = new Set();
+  for (let i = 0; i < relStarts.length; i++) {
+    const off = relStarts[i].off;
+    const end = i + 1 < relStarts.length
+      ? relStarts[i + 1].off - 4
+      : Math.min(bytes.length, slotRelations.end);
+
+    const parent = readCode13(bytes, off + 12);
+    const child = readCode13(bytes, off + 25);
+    let yieldVal = 1;
+
+    // Buscar tag 0x0e (cantidad/rendimiento) o 0x0d seguido de double
+    for (let k = off + 38; k <= end - 9; k++) {
+      if (bytes[k] === 0x0e || bytes[k] === 0x0d) {
+        const val = readF64(k + 1);
+        if (Number.isFinite(val) && Math.abs(val) < 1e9) {
+          yieldVal = val;
+          if (bytes[k] === 0x0e) break;
+        }
+      }
+    }
+
+    if (!decompositions.has(parent)) decompositions.set(parent, []);
+    decompositions.get(parent).push({ code: child, factor: 1, yieldVal });
+    parentSet.add(parent);
+    childSet.add(child);
+  }
+
+  // Marcar como capítulo todo concepto que tenga hijos y no tenga unidad
+  for (const pCode of parentSet) {
+    const c = concepts.get(pCode);
+    if (c && !c.unit) c.isChapter = true;
+  }
+
+  // Si hay un único nodo padre raíz (ej. "BRUSELAS"), usarlo directamente como rootCode
+  let rootCode = 'OBRA##';
+  const topChapters = [];
+  for (const pCode of parentSet) {
+    if (!childSet.has(pCode)) {
+      topChapters.push({ code: pCode, factor: 1, yieldVal: 1 });
+    }
+  }
+  if (topChapters.length === 1 && concepts.has(topChapters[0].code)) {
+    rootCode = topChapters[0].code;
+    concepts.get(rootCode).isRoot = true;
+    concepts.get(rootCode).isChapter = false;
+  } else {
+    concepts.set(rootCode, {
+      code: rootCode,
+      unit: '',
+      summary: projectTitle,
+      price: 0,
+      date: '',
+      type: '0',
+      isRoot: true,
+      isChapter: false
+    });
+    decompositions.set(rootCode, topChapters);
+  }
+
+  // 3. Extraer Textos largos no comprimidos (Slot 2)
+  // Nota: en Slot 2 `len` incluye los 4 bytes de cabecera, por lo que el salto es `off += len`.
+  if (slotTexts.start > 0 && slotTexts.end > slotTexts.start) {
+    let off = slotTexts.start;
+    const limit = Math.min(bytes.length - 17, slotTexts.end);
+    for (let i = 0; i < (slotTexts.count || 1000) && off < limit; i++) {
+      const len = readU32(off);
+      const id = readU32(off + 4);
+      const uncomp = readU32(off + 9);
+      const stored = readU32(off + 13);
+      if (len < 17 || off + len > bytes.length) break;
+      if (uncomp > 0 && uncomp === stored && off + 17 + stored <= bytes.length) {
+        const txt = win1252.decode(bytes.subarray(off + 17, off + 17 + stored)).trim();
+        const code = conceptsWithText[id] || conceptById.get(id);
+        if (code && txt) texts.set(code, txt);
+      }
+      off += len;
+    }
+  }
+
+  // 4. Parsear Líneas de Medición (Slot 4) validando que parent y child existan en concepts
+  const measStarts = [];
+  if (slotMeas.start > 0 && slotMeas.end > slotMeas.start) {
+    const limit = Math.min(bytes.length - 36, slotMeas.end);
+    for (let off = slotMeas.start; off < limit; off++) {
+      if (isValidCode13(bytes, off + 9) && isValidCode13(bytes, off + 22)) {
+        const pCode = readCode13(bytes, off + 9);
+        const cCode = readCode13(bytes, off + 22);
+        if (concepts.has(pCode) && concepts.has(cCode)) {
+          const recId = readU32(off);
+          const lineOrd = readU32(off + 4);
+          if (recId < 100000 && lineOrd < 10000) {
+            measStarts.push({ id: recId, off });
+            off += 34;
+          }
+        }
+      }
+    }
+  }
+
+  for (let i = 0; i < measStarts.length; i++) {
+    const off = measStarts[i].off;
+    const end = i + 1 < measStarts.length
+      ? measStarts[i + 1].off - 4
+      : Math.min(bytes.length, slotMeas.end);
+
+    const parent = readCode13(bytes, off + 9);
+    const child = readCode13(bytes, off + 22);
+
+    let comment = '';
+    let udsVal = null;
+    let lenVal = null;
+    let widVal = null;
+    let heiVal = null;
+
+    let k = off + 35;
+    // Saltar posible byte de versión/flag (0x01)
+    if (k < end && bytes[k] === 0x01) k++;
+
+    while (k < end) {
+      const tag = bytes[k];
+      if (tag === 0x04) {
+        const s = readCString(bytes, k + 1, end);
+        comment = s.text.trim();
+        k = s.next;
+      } else if (tag === 0x0c && k + 9 <= end) {
+        udsVal = readF64(k + 1);
+        k += 9;
+      } else if (tag === 0x0d && k + 9 <= end) {
+        lenVal = readF64(k + 1);
+        k += 9;
+      } else if (tag === 0x0e && k + 9 <= end) {
+        widVal = readF64(k + 1);
+        k += 9;
+      } else if (tag === 0x0f && k + 9 <= end) {
+        heiVal = readF64(k + 1);
+        k += 9;
+      } else {
+        k++;
+      }
+    }
+
+    const hasDims = udsVal !== null || lenVal !== null || widVal !== null || heiVal !== null;
+    let partial = null;
+    if (hasDims) {
+      partial =
+        (udsVal !== null ? udsVal : 1) *
+        (lenVal !== null ? lenVal : 1) *
+        (widVal !== null ? widVal : 1) *
+        (heiVal !== null ? heiVal : 1);
+    }
+
+    const key = `${parent}\\${child}`;
+    if (!measurements.has(key)) {
+      measurements.set(key, { parent, child, total: 0, lines: [] });
+    }
+    const m = measurements.get(key);
+    m.lines.push({
+      type: '',
+      comment,
+      uds: udsVal !== null ? String(udsVal) : '',
+      length: lenVal !== null ? String(lenVal) : '',
+      width: widVal !== null ? String(widVal) : '',
+      height: heiVal !== null ? String(heiVal) : '',
+      partial
+    });
+    if (partial !== null) m.total += partial;
+  }
+
+  // Cálculo de precios efectivos (si el .pzh incluye precios)
+  const priceCache = new Map();
+  function getEffectivePrice(code, visited = new Set()) {
+    if (priceCache.has(code)) return priceCache.get(code);
+    if (visited.has(code)) return 0;
+
+    const concept = concepts.get(code);
+    const basePrice = concept ? concept.price : 0;
+    const children = decompositions.get(code);
+
+    if (!children || children.length === 0) {
+      priceCache.set(code, basePrice);
+      return basePrice;
+    }
+    if (basePrice > 0 && concept && !concept.isChapter && !concept.isRoot) {
+      priceCache.set(code, basePrice);
+      return basePrice;
+    }
+
+    const nextVisited = new Set(visited);
+    nextVisited.add(code);
+    let sum = 0;
+    for (const ch of children) {
+      const m = getMeasurement(code, ch.code);
+      const qty = m && m.total ? m.total : ch.yieldVal * ch.factor;
+      sum += getEffectivePrice(ch.code, nextVisited) * qty;
+    }
+    const finalPrice = sum > 0 ? sum : basePrice;
+    priceCache.set(code, finalPrice);
+    return finalPrice;
+  }
+
+  function getMeasurement(parentCode, childCode) {
+    if (parentCode && measurements.has(`${parentCode}\\${childCode}`)) {
+      return measurements.get(`${parentCode}\\${childCode}`);
+    }
+    for (const [, val] of measurements) {
+      if (val.child === childCode) return val;
+    }
+    return null;
+  }
+
+  return {
+    meta,
+    rootCode,
+    concepts,
+    decompositions,
+    texts,
+    measurements,
+    getEffectivePrice,
+    getMeasurement
+  };
+}
+
+
+/**
+ * Parser nativo para presupuestos de CYPE Arquímedes (.dbz)
+ * Un archivo .dbz es un contenedor ZIP estándar con el índice (.i00) y los datos (.d00).
+ * Descomprime en el navegador con DecompressionStream('deflate-raw') sin librerías externas.
+ */
+
+const cypeWin1252 = new TextDecoder('windows-1252');
+
+async function inflateRawBytes(compressed) {
+  if (typeof DecompressionStream !== 'undefined') {
+    const ds = new DecompressionStream('deflate-raw');
+    const writer = ds.writable.getWriter();
+    writer.write(compressed);
+    writer.close();
+    const out = await new Response(ds.readable).arrayBuffer();
+    return new Uint8Array(out);
+  }
+  throw new Error('Este navegador no soporta DecompressionStream (actualiza Chrome/Safari).');
+}
+
+async function unzipDBZ(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  const view = new DataView(arrayBuffer);
+
+  // Buscar End of Central Directory (PK\x05\x06)
+  let eocd = -1;
+  const minPos = Math.max(0, bytes.length - 65557);
+  for (let i = bytes.length - 22; i >= minPos; i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd === -1) {
+    throw new Error('El archivo .dbz no es un contenedor ZIP válido.');
+  }
+
+  const cdCount = view.getUint16(eocd + 10, true);
+  const cdOffset = view.getUint32(eocd + 16, true);
+
+  let idxBytes = null;
+  let datBytes = null;
+  let pos = cdOffset;
+
+  for (let i = 0; i < cdCount && pos + 46 <= bytes.length; i++) {
+    if (view.getUint32(pos, true) !== 0x02014b50) break;
+    const method = view.getUint16(pos + 10, true);
+    const compSize = view.getUint32(pos + 20, true);
+    const nameLen = view.getUint16(pos + 28, true);
+    const extraLen = view.getUint16(pos + 30, true);
+    const commentLen = view.getUint16(pos + 32, true);
+    const localHeaderOff = view.getUint32(pos + 42, true);
+    const name = cypeWin1252.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+    pos += 46 + nameLen + extraLen + commentLen;
+
+    const lower = name.toLowerCase();
+    if (!lower.endsWith('.i00') && !lower.endsWith('.d00')) continue;
+
+    // Leer Local File Header para encontrar el inicio exacto del flujo comprimido
+    const lhNameLen = view.getUint16(localHeaderOff + 26, true);
+    const lhExtraLen = view.getUint16(localHeaderOff + 28, true);
+    const dataStart = localHeaderOff + 30 + lhNameLen + lhExtraLen;
+    const rawSlice = bytes.subarray(dataStart, dataStart + compSize);
+
+    let extracted;
+    if (method === 0) {
+      extracted = rawSlice;
+    } else if (method === 8) {
+      extracted = await inflateRawBytes(rawSlice);
+    } else {
+      throw new Error(`Método de compresión ZIP no soportado (${method}).`);
+    }
+
+    if (lower.endsWith('.i00')) idxBytes = extracted;
+    else if (lower.endsWith('.d00')) datBytes = extracted;
+  }
+
+  if (!idxBytes || !datBytes) {
+    throw new Error('No se encontraron los datos internos (.i00 / .d00) dentro del archivo .dbz.');
+  }
+  return { idxBytes, datBytes };
+}
+
+function parseCypeTable(tb, fallbackTotal = 0) {
+  const view = new DataView(tb.buffer, tb.byteOffset, tb.byteLength);
+  const readU16 = (o) => view.getUint16(o, true);
+  const readU32 = (o) => view.getUint32(o, true);
+  const readF64 = (o) => view.getFloat64(o, true);
+
+  if (tb.length < 14) return { total: fallbackTotal, lines: [] };
+
+  // Offset 6 indica si existen bloques de cabecera adicionales de 10 bytes antes de rowCount
+  const extraHdrBlocks = readU16(6);
+  const rowCountOff = 10 + extraHdrBlocks * 10;
+  if (rowCountOff + 4 > tb.length) return { total: fallbackTotal, lines: [] };
+
+  const rowCount = readU32(rowCountOff);
+  let p = rowCountOff + 4;
+  const lines = [];
+  let sum = 0;
+
+  for (let r = 0; r < rowCount && p < tb.length; r++) {
+    const rowType = tb[p++];
+    if (rowType === 0) {
+      if (p + 3 > tb.length) break;
+      const numD = tb[p++];
+      const mask = tb[p++];
+      const flags = tb[p++];
+      if (p + numD * 12 + 2 > tb.length) break;
+
+      const vals = [];
+      for (let d = 0; d < numD; d++) {
+        vals.push(readF64(p));
+        p += 8;
+      }
+      p += numD * 4; // 0xffffffff por cada dimensión
+
+      const cLen = readU16(p);
+      p += 2;
+      const comment = p + cLen <= tb.length
+        ? cypeWin1252.decode(tb.subarray(p, p + cLen)).trim()
+        : '';
+      p += cLen;
+      if (p + 4 <= tb.length) p += 4; // 00000000
+
+      // Asignar valores a Uds (0x01), Largo (0x02), Ancho (0x04), Alto (0x08)
+      let uds = '', length = '', width = '', height = '';
+      let vi = 0;
+      const dimBits = [0x01, 0x02, 0x04, 0x08];
+      const assigned = ['', '', '', ''];
+      for (let b = 0; b < 4; b++) {
+        if ((mask & dimBits[b]) && vi < vals.length) {
+          assigned[b] = String(Number(vals[vi].toFixed(4)));
+          vi++;
+        }
+      }
+      // Si sobrase algún valor no mapeado por los 4 bits, asignarlo en hueco libre
+      while (vi < vals.length) {
+        const emptySlot = assigned.indexOf('');
+        if (emptySlot === -1) break;
+        assigned[emptySlot] = String(Number(vals[vi].toFixed(4)));
+        vi++;
+      }
+      [uds, length, width, height] = assigned;
+
+      let partial = null;
+      if (vals.length > 0) {
+        partial = vals.reduce((a, b) => a * b, 1);
+        sum += partial;
+      }
+
+      if (comment || vals.length > 0) {
+        lines.push({
+          type: '',
+          comment,
+          uds,
+          length,
+          width,
+          height,
+          partial
+        });
+      }
+    } else if (rowType === 1 || rowType === 2) {
+      // Fila de inicio de bloque (1) o subtotal (2)
+      let subComment = '';
+      if (p + 5 <= tb.length) {
+        const cLen = readU16(p + 3);
+        if (cLen > 0 && p + 5 + cLen + 4 <= tb.length && tb[p + 5 + cLen + 4] === 0xff) {
+          subComment = cypeWin1252.decode(tb.subarray(p + 5, p + 5 + cLen)).trim();
+          p += 5 + cLen + 4;
+        } else {
+          p += 9;
+        }
+      } else {
+        p += 9;
+      }
+      if (rowType === 2 && subComment) {
+        lines.push({
+          type: '1',
+          comment: subComment,
+          uds: '', length: '', width: '', height: '',
+          partial: null
+        });
+      }
+    } else {
+      break;
+    }
+
+    // Saltar separador 0xff 0x00 entre filas
+    if (p + 2 <= tb.length && tb[p] === 0xff && tb[p + 1] === 0x00) {
+      p += 2;
+    }
+  }
+
+  return {
+    total: fallbackTotal || sum,
+    lines
+  };
+}
+function parseCypeIdxDat(idxBytes, datBytes, fileName = 'presupuesto.dbz') {
+  const idxView = new DataView(idxBytes.buffer, idxBytes.byteOffset, idxBytes.byteLength);
+  const datView = new DataView(datBytes.buffer, datBytes.byteOffset, datBytes.byteLength);
+
+  const count = idxView.getUint32(10, true);
+  let pos = 14;
+  const entries = new Map();
+
+  for (let i = 0; i < count && pos + 14 <= idxBytes.length; i++) {
+    const keyLen = idxView.getUint16(pos, true);
+    if (pos + 14 + keyLen > idxBytes.length) break;
+    const key = cypeWin1252.decode(idxBytes.subarray(pos + 2, pos + 2 + keyLen));
+    const off = idxView.getUint32(pos + 2 + keyLen, true);
+    const len = idxView.getUint32(pos + 6 + keyLen, true);
+    const extraLen = idxView.getUint32(pos + 10 + keyLen, true);
+    let extraOff = 0;
+    pos += 14 + keyLen;
+    if (extraLen > 0 && pos + 4 <= idxBytes.length) {
+      extraOff = idxView.getUint32(pos, true);
+      pos += 4;
+    }
+    entries.set(key, { key, off, len, extraLen, extraOff });
+  }
+
+  const meta = {
+    fileName,
+    software: 'CYPE Arquímedes (.dbz)',
+    version: 'Arquímedes',
+    owner: '',
+    date: '',
+    currency: '€',
+    decimals: {
+      medicion: 2,
+      precio: 2,
+      importe: 2,
+      rendimiento: 3
+    }
+  };
+
+  const concepts = new Map();
+  const decompositions = new Map();
+  const texts = new Map();
+  const measurements = new Map();
+
+  const ROOT_CODE = 'OBRA##';
+  const mapCode = (raw) => (raw === '\x01' ? ROOT_CODE : raw);
+
+  // Recorrer todos los conceptos IC<codigo>
+  for (const [key, e] of entries) {
+    if (!key.startsWith('IC')) continue;
+    if (e.off + e.len > datBytes.length || e.len < 20) continue;
+
+    const rawCode = key.slice(2);
+    const code = mapCode(rawCode);
+    const b = datBytes.subarray(e.off, e.off + e.len);
+    const bv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+
+    let p = 8;
+    const uLen = bv.getUint16(p, true); p += 2;
+    const unit = cypeWin1252.decode(b.subarray(p, p + uLen)).trim(); p += uLen;
+    if (p + 7 > b.length) continue;
+    const nature = b[p + 1];
+    p += 7;
+
+    if (p + 2 > b.length) continue;
+    const sLen = bv.getUint16(p, true); p += 2;
+    const summary = cypeWin1252.decode(b.subarray(p, p + sLen)).trim(); p += sLen;
+
+    if (p + 2 > b.length) continue;
+    const tLen = bv.getUint16(p, true); p += 2;
+    const fullText = cypeWin1252.decode(b.subarray(p, p + tLen)).trim(); p += tLen;
+
+    const price = p + 13 <= b.length ? bv.getFloat64(p + 5, true) : 0;
+
+    // Tipo FIEBDC aproximado según naturaleza CYPE
+    let cType = '0';
+    if (nature === 16) cType = '1';      // Mano de obra
+    else if (nature === 32) cType = '2'; // Maquinaria
+    else if (nature === 48) cType = '3'; // Materiales
+
+    const isRoot = rawCode === '\x01' || nature === 7;
+    const isChapter = nature === 3;
+
+    concepts.set(code, {
+      code,
+      unit,
+      summary: summary || code,
+      price: Number.isFinite(price) ? price : 0,
+      date: '',
+      type: cType,
+      isRoot,
+      isChapter
+    });
+
+    if (fullText && fullText !== summary) {
+      texts.set(code, fullText);
+    }
+
+    // Parsear descomposición de capítulos / obra raíz
+    if (isRoot || isChapter) {
+      let cp = p + 42;
+      if (cp + 6 <= b.length) {
+        const refLen = bv.getUint16(cp, true); cp += 2 + refLen;
+        if (cp + 4 > b.length) continue;
+        const nTags = bv.getUint32(cp, true); cp += 4;
+        for (let t = 0; t < nTags && cp + 2 <= b.length; t++) {
+          cp += 1;
+          if (b[cp++] === 1 && cp + 2 <= b.length) {
+            const tl = bv.getUint16(cp, true); cp += 2 + tl;
+          }
+        }
+        if (cp + 4 > b.length) continue;
+        const nCh = bv.getUint32(cp, true); cp += 4;
+        const list = [];
+
+        for (let i = 0; i < nCh && cp + 3 <= b.length; i++) {
+          if (b[cp++] !== 0x01) break;
+          const cLen = bv.getUint16(cp, true); cp += 2;
+          if (cp + cLen + 22 > b.length) break;
+          const chCode = mapCode(cypeWin1252.decode(b.subarray(cp, cp + cLen)));
+          cp += cLen;
+          const typeByte = b[cp + 2];
+          cp += 6; // 2B orden + 1B typeByte + 3B ceros
+          const factor = bv.getFloat64(cp, true); cp += 8;
+          const yieldVal = bv.getFloat64(cp, true); cp += 8;
+
+          let medicKey = null;
+          if ((typeByte & 0x08) !== 0) {
+            // Subcapítulo
+            cp += 34;
+          } else {
+            // Partida con posible referencia MEDIC_xxxxxxxx
+            cp += 31;
+            if (cp < b.length && b[cp] === 0x01) {
+              cp++;
+              if (cp + 2 <= b.length) {
+                const mLen = bv.getUint16(cp, true); cp += 2;
+                if (cp + mLen <= b.length) {
+                  medicKey = cypeWin1252.decode(b.subarray(cp, cp + mLen));
+                  cp += mLen;
+                }
+              }
+              cp += 4;
+            } else {
+              cp += 4;
+            }
+          }
+
+          list.push({
+            code: chCode,
+            factor: Number.isFinite(factor) && factor !== 0 ? factor : 1,
+            yieldVal: Number.isFinite(yieldVal) ? yieldVal : 1
+          });
+
+          // Extraer medición detallada de MEDIC_ -> TBLME_ si existe
+          if (medicKey && entries.has(medicKey)) {
+            const me = entries.get(medicKey);
+            const mb = datBytes.subarray(me.off, me.off + me.len);
+            const mTotal = mb.length >= 18
+              ? new DataView(mb.buffer, mb.byteOffset, mb.byteLength).getFloat64(10, true)
+              : yieldVal;
+            const tblMatch = cypeWin1252.decode(mb).match(/TBLME_\d+/);
+            if (tblMatch && entries.has(tblMatch[0])) {
+              const te = entries.get(tblMatch[0]);
+              const tb = datBytes.subarray(te.off, te.off + te.len);
+              const parsedTbl = parseCypeTable(tb, mTotal);
+              measurements.set(`${code}\\${chCode}`, {
+                parent: code,
+                child: chCode,
+                total: parsedTbl.total,
+                lines: parsedTbl.lines
+              });
+            }
+          }
+        }
+        decompositions.set(code, list);
+      }
+    } else if (nature === 2) {
+      // Partida: descomposición en simples (mano de obra, maquinaria, materiales, %)
+      let cp = p + 34;
+      if (cp + 6 <= b.length) {
+        const refLen = bv.getUint16(cp, true); cp += 2 + refLen;
+        if (cp + 4 > b.length) continue;
+        const nTags = bv.getUint32(cp, true); cp += 4;
+        for (let t = 0; t < nTags && cp + 2 <= b.length; t++) {
+          cp += 1;
+          if (b[cp++] === 1 && cp + 2 <= b.length) {
+            const tl = bv.getUint16(cp, true); cp += 2 + tl;
+          }
+        }
+        if (cp + 4 > b.length) continue;
+        const nCh = bv.getUint32(cp, true); cp += 4;
+        const list = [];
+
+        for (let i = 0; i < nCh && cp + 3 <= b.length; i++) {
+          if (b[cp++] !== 0x01) break;
+          const cLen = bv.getUint16(cp, true); cp += 2;
+          if (cp + cLen + 12 > b.length) break;
+          const chCode = cypeWin1252.decode(b.subarray(cp, cp + cLen));
+          cp += cLen;
+          cp += 4; // flags
+          const yieldVal = bv.getFloat64(cp, true); cp += 8;
+          cp += 31;
+          list.push({
+            code: chCode,
+            factor: 1,
+            yieldVal: chCode.startsWith('%') ? yieldVal * 100 : yieldVal
+          });
+        }
+        if (list.length > 0) {
+          decompositions.set(code, list);
+        }
+      }
+    }
+  }
+
+  // Fallback de textos largos desde TXC_<codigo> si algún concepto no lo tenía en IC
+  for (const [key, e] of entries) {
+    if (!key.startsWith('TXC_')) continue;
+    const code = key.slice(4);
+    if (texts.has(code) || !concepts.has(code)) continue;
+    const b = datBytes.subarray(e.off, e.off + e.len);
+    if (b.length < 5) continue;
+    const bv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    let p = 1;
+    const len1 = bv.getUint16(p, true); p += 2 + len1;
+    if (p + 2 <= b.length) {
+      const len2 = bv.getUint16(p, true); p += 2;
+      if (p + len2 <= b.length) {
+        const txt = cypeWin1252.decode(b.subarray(p, p + len2)).trim();
+        if (txt) texts.set(code, txt);
+      }
+    }
+  }
+
+  const rootCode = concepts.has(ROOT_CODE) ? ROOT_CODE : concepts.keys().next().value;
+
+  const priceCache = new Map();
+  function getEffectivePrice(code, visited = new Set()) {
+    if (priceCache.has(code)) return priceCache.get(code);
+    if (visited.has(code)) return 0;
+
+    const concept = concepts.get(code);
+    if (concept && concept.price > 0) {
+      priceCache.set(code, concept.price);
+      return concept.price;
+    }
+
+    const children = decompositions.get(code);
+    if (!children || children.length === 0) {
+      const base = concept ? concept.price : 0;
+      priceCache.set(code, base);
+      return base;
+    }
+
+    const nextVisited = new Set(visited);
+    nextVisited.add(code);
+    let sum = 0;
+    let basePct = 0;
+    for (const ch of children) {
+      if (ch.code.startsWith('%')) {
+        sum += basePct * (ch.yieldVal / 100) * ch.factor;
+      } else {
+        const sub = getEffectivePrice(ch.code, nextVisited) * ch.factor * ch.yieldVal;
+        sum += sub;
+        basePct += sub;
+      }
+    }
+    priceCache.set(code, sum);
+    return sum;
+  }
+
+  function getMeasurement(parentCode, childCode) {
+    if (parentCode && measurements.has(`${parentCode}\\${childCode}`)) {
+      return measurements.get(`${parentCode}\\${childCode}`);
+    }
+    for (const [, val] of measurements) {
+      if (val.child === childCode) return val;
+    }
+    return null;
+  }
+
+  return {
+    meta,
+    rootCode,
+    concepts,
+    decompositions,
+    texts,
+    measurements,
+    getEffectivePrice,
+    getMeasurement
+  };
+}
+async function parseDBZ(arrayBuffer, fileName = 'presupuesto.dbz') {
+  const { idxBytes, datBytes } = await unzipDBZ(arrayBuffer);
+  return parseCypeIdxDat(idxBytes, datBytes, fileName);
+}
+
+
+/**
+ * Almacenamiento local en IndexedDB para guardar los archivos .bc3 recientes
+ * y poder consultarlos offline en obra sin volver a buscarlos.
+ */
+
+const DB_NAME = 'visor_bc3_db';
+const DB_VERSION = 1;
+const STORE_NAME = 'files';
+const MAX_FILES = 8;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function saveRecentFile(name, arrayBuffer, title = '') {
+  try {
+    const db = await openDB();
+    const id = `${name}::${arrayBuffer.byteLength}`;
+    const record = {
+      id,
+      name,
+      title: title || name,
+      size: arrayBuffer.byteLength,
+      updatedAt: Date.now(),
+      buffer: arrayBuffer
+    };
+
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    store.put(record);
+
+    await new Promise((res, rej) => {
+      tx.oncomplete = res;
+      tx.onerror = () => rej(tx.error);
+    });
+
+    // Limpiar antiguos si hay más de MAX_FILES
+    const all = await listRecentFiles();
+    if (all.length > MAX_FILES) {
+      const txDel = db.transaction(STORE_NAME, 'readwrite');
+      const storeDel = txDel.objectStore(STORE_NAME);
+      for (let i = MAX_FILES; i < all.length; i++) {
+        storeDel.delete(all[i].id);
+      }
+    }
+    return id;
+  } catch (err) {
+    console.warn('No se pudo guardar en IndexedDB:', err);
+    return null;
+  }
+}
+async function listRecentFiles() {
+  try {
+    const db = await openDB();
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const store = tx.objectStore(STORE_NAME);
+    const req = store.getAll();
+    const items = await new Promise((res, rej) => {
+      req.onsuccess = () => res(req.result || []);
+      req.onerror = () => rej(req.error);
+    });
+    return items.sort((a, b) => b.updatedAt - a.updatedAt);
+  } catch (err) {
+    console.warn('No se pudo leer IndexedDB:', err);
+    return [];
+  }
+}
+async function getRecentFile(id) {
+  try {
+    const db = await openDB();
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const req = tx.objectStore(STORE_NAME).get(id);
+    return await new Promise((res, rej) => {
+      req.onsuccess = () => res(req.result || null);
+      req.onerror = () => rej(req.error);
+    });
+  } catch (err) {
+    return null;
+  }
+}
+async function deleteRecentFile(id) {
+  try {
+    const db = await openDB();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).delete(id);
+  } catch (_) {}
+}
+
+
+
+
+
+
+const els = {
+  welcomeView: document.getElementById('welcome-view'),
+  budgetView: document.getElementById('budget-view'),
+  detailView: document.getElementById('detail-view'),
+  fileInput: document.getElementById('file-input'),
+  dropZone: document.getElementById('drop-zone'),
+  recentSection: document.getElementById('recent-section'),
+  recentList: document.getElementById('recent-list'),
+  headerTitle: document.getElementById('header-title'),
+  headerSubtitle: document.getElementById('header-subtitle'),
+  btnBack: document.getElementById('btn-back'),
+  btnHome: document.getElementById('btn-home'),
+  btnInstall: document.getElementById('btn-install'),
+  searchInput: document.getElementById('search-input'),
+  btnClearSearch: document.getElementById('btn-clear-search'),
+  breadcrumbs: document.getElementById('breadcrumbs'),
+  nodeSummary: document.getElementById('current-node-summary'),
+  itemsList: document.getElementById('items-list'),
+  detailContent: document.getElementById('detail-content'),
+  toast: document.getElementById('toast')
+};
+
+const state = {
+  bc3: null,
+  navStack: [],      // [{ code, parentCode, label, yieldVal }]
+  detailStack: [],   // [{ code, parentCode, yieldVal }]
+  searchQuery: '',
+  deferredPrompt: null
+};
+
+function showToast(msg, ms = 2600) {
+  els.toast.textContent = msg;
+  els.toast.classList.remove('hidden');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => els.toast.classList.add('hidden'), ms);
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function formatNum(value, decimals = 2) {
+  return new Intl.NumberFormat('es-ES', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  }).format(value || 0);
+}
+
+function formatMoney(value) {
+  if (!state.bc3) return formatNum(value, 2) + ' €';
+  const dec = state.bc3.meta.decimals.importe;
+  return `${formatNum(value, dec)} ${state.bc3.meta.currency}`;
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+// ---------- Vistas ----------
+
+function setView(viewName) {
+  els.welcomeView.classList.toggle('hidden', viewName !== 'welcome');
+  els.budgetView.classList.toggle('hidden', viewName !== 'budget');
+  els.detailView.classList.toggle('hidden', viewName !== 'detail');
+
+  if (viewName === 'welcome') {
+    els.headerTitle.textContent = 'Visor BC3';
+    els.headerSubtitle.classList.add('hidden');
+    els.btnBack.classList.add('hidden');
+    els.btnHome.classList.add('hidden');
+  } else if (viewName === 'budget') {
+    const rootConcept = state.bc3.concepts.get(state.bc3.rootCode);
+    els.headerTitle.textContent = rootConcept?.summary || state.bc3.meta.fileName;
+    els.headerSubtitle.textContent = state.bc3.meta.software
+      ? `${state.bc3.meta.software} · ${state.bc3.meta.fileName}`
+      : state.bc3.meta.fileName;
+    els.headerSubtitle.classList.remove('hidden');
+    els.btnHome.classList.remove('hidden');
+    els.btnBack.classList.toggle('hidden', state.navStack.length <= 1 && !state.searchQuery);
+  } else if (viewName === 'detail') {
+    const cur = state.detailStack[state.detailStack.length - 1];
+    const concept = state.bc3.concepts.get(cur.code);
+    els.headerTitle.textContent = concept?.code || cur.code;
+    els.headerSubtitle.textContent = concept?.summary || '';
+    els.headerSubtitle.classList.remove('hidden');
+    els.btnBack.classList.remove('hidden');
+    els.btnHome.classList.remove('hidden');
+  }
+}
+
+// ---------- Carga de BC3 ----------
+
+async function loadBC3Buffer(buffer, fileName, saveToDb = true) {
+  try {
+    if (/\.(dbd|dat|idx)$/i.test(fileName)) {
+      showToast('Para CYPE Arquímedes, selecciona el archivo .dbz de esa misma obra (contiene todo el presupuesto).', 5000);
+      return;
+    }
+    const isPzh = /\.(pzh|pzha)$/i.test(fileName);
+    const isDbz = /\.dbz$/i.test(fileName);
+    let parsed;
+    if (isDbz) {
+      parsed = await parseDBZ(buffer, fileName);
+    } else if (isPzh) {
+      parsed = parsePZH(buffer, fileName);
+    } else {
+      parsed = parseBC3(buffer, fileName);
+    }
+    if (!parsed || !parsed.concepts.size) {
+      showToast(
+        isDbz ? 'No se pudo leer este archivo .dbz.'
+        : isPzh ? 'No se pudo leer este archivo .pzh.'
+        : 'El archivo no parece ser un .bc3 válido.'
+      );
+      return;
+    }
+    state.bc3 = parsed;
+    state.searchQuery = '';
+    els.searchInput.value = '';
+    els.btnClearSearch.classList.add('hidden');
+    state.detailStack = [];
+
+    const rootConcept = parsed.concepts.get(parsed.rootCode);
+    state.navStack = [{
+      code: parsed.rootCode,
+      parentCode: null,
+      yieldVal: 1,
+      label: rootConcept?.summary || 'Presupuesto'
+    }];
+
+    if (saveToDb) {
+      await saveRecentFile(fileName, buffer, rootConcept?.summary || fileName);
+      renderRecentFiles();
+    }
+
+    renderBudgetView();
+    setView('budget');
+    window.scrollTo(0, 0);
+  } catch (err) {
+    console.error(err);
+    showToast('Error al leer el archivo: ' + (err?.message || 'formato no compatible'), 4000);
+  }
+}
+
+async function handleFile(file) {
+  if (!file) return;
+  const buf = await file.arrayBuffer();
+  await loadBC3Buffer(buf, file.name, true);
+}
+
+async function renderRecentFiles() {
+  const items = await listRecentFiles();
+  if (!items.length) {
+    els.recentSection.classList.add('hidden');
+    return;
+  }
+  els.recentSection.classList.remove('hidden');
+  els.recentList.innerHTML = items.map(item => `
+    <div class="recent-item" data-id="${escapeHtml(item.id)}">
+      <div class="recent-item-info">
+        <div class="recent-item-title">${escapeHtml(item.title)}</div>
+        <div class="recent-item-meta">${escapeHtml(item.name)} · ${formatSize(item.size)}</div>
+      </div>
+      <button class="delete-recent-btn" data-del="${escapeHtml(item.id)}" aria-label="Eliminar">✕</button>
+    </div>
+  `).join('');
+
+  els.recentList.querySelectorAll('.recent-item').forEach(row => {
+    row.addEventListener('click', async (e) => {
+      const delBtn = e.target.closest('.delete-recent-btn');
+      if (delBtn) {
+        e.stopPropagation();
+        await deleteRecentFile(delBtn.dataset.del);
+        renderRecentFiles();
+        return;
+      }
+      const rec = await getRecentFile(row.dataset.id);
+      if (rec && rec.buffer) {
+        await loadBC3Buffer(rec.buffer, rec.name, false);
+      }
+    });
+  });
+}
+
+// ---------- Navegación del Presupuesto ----------
+
+function renderBreadcrumbs() {
+  if (state.searchQuery) {
+    els.breadcrumbs.innerHTML = `<span class="crumb-btn active">Resultados de búsqueda</span>`;
+    return;
+  }
+  els.breadcrumbs.innerHTML = state.navStack.map((step, idx) => {
+    const isLast = idx === state.navStack.length - 1;
+    return `
+      ${idx > 0 ? '<span class="crumb-sep">›</span>' : ''}
+      <button class="crumb-btn ${isLast ? 'active' : ''}" data-idx="${idx}" title="${escapeHtml(step.label)}">
+        ${escapeHtml(step.label)}
+      </button>
+    `;
+  }).join('');
+
+  els.breadcrumbs.querySelectorAll('.crumb-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.idx);
+      if (idx < state.navStack.length - 1) {
+        state.navStack = state.navStack.slice(0, idx + 1);
+        renderBudgetView();
+        setView('budget');
+      }
+    });
+  });
+  els.breadcrumbs.scrollLeft = els.breadcrumbs.scrollWidth;
+}
+
+function getChildYield(parentCode, childRel) {
+  // La medición ~M prevalece si existe, si no el rendimiento de ~D
+  const meas = state.bc3.getMeasurement(parentCode, childRel.code);
+  if (meas && meas.total !== 0) return meas.total;
+  return childRel.yieldVal * childRel.factor;
+}
+
+function renderBudgetView() {
+  renderBreadcrumbs();
+  const bc3 = state.bc3;
+
+  if (state.searchQuery) {
+    renderSearchResults();
+    return;
+  }
+
+  const current = state.navStack[state.navStack.length - 1];
+  const concept = bc3.concepts.get(current.code);
+  const children = bc3.decompositions.get(current.code) || [];
+  const totalAmount = bc3.getEffectivePrice(current.code) * (current.yieldVal || 1);
+
+  els.nodeSummary.classList.remove('hidden');
+  els.nodeSummary.innerHTML = `
+    <div class="node-summary-top">
+      <div>
+        <span class="node-code">${escapeHtml(current.code)}</span>
+        <h2 class="node-title">${escapeHtml(concept?.summary || current.label)}</h2>
+      </div>
+    </div>
+    <div class="node-summary-bottom">
+      <span class="node-count">${children.length} elemento${children.length === 1 ? '' : 's'}</span>
+      <span class="node-total">${formatMoney(totalAmount)}</span>
+    </div>
+  `;
+
+  if (!children.length) {
+    els.itemsList.innerHTML = `<div class="empty-state">Este elemento no tiene capítulos ni partidas hijas.</div>`;
+    return;
+  }
+
+  let runningBase = 0;
+  els.itemsList.innerHTML = children.map((ch, index) => {
+    const c = bc3.concepts.get(ch.code);
+    const subChildren = bc3.decompositions.get(ch.code) || [];
+    const isChapter = c?.isChapter || subChildren.some(sc => {
+      const scConcept = bc3.concepts.get(sc.code);
+      return scConcept?.isChapter || (bc3.decompositions.get(sc.code)?.length > 0 && !c?.unit);
+    });
+
+    const meas = bc3.getMeasurement(current.code, ch.code);
+    const hasText = bc3.texts.has(ch.code);
+    const hasMeas = Boolean(meas && meas.lines.length);
+    const unitPrice = ch.code.startsWith('%')
+      ? runningBase * (ch.yieldVal / 100)
+      : bc3.getEffectivePrice(ch.code);
+
+    const qty = ch.code.startsWith('%') ? 1 : getChildYield(current.code, ch);
+    const amount = ch.code.startsWith('%') ? unitPrice * ch.factor : unitPrice * qty;
+    if (!ch.code.startsWith('%')) runningBase += amount;
+
+    return `
+      <article class="item-card ${isChapter ? 'is-chapter' : ''}" data-idx="${index}">
+        <div class="item-card-top">
+          <div class="item-badges">
+            <span class="badge-code">${escapeHtml(ch.code)}</span>
+            ${isChapter ? '<span class="badge-chapter">CAP</span>' : ''}
+            ${c?.unit ? `<span class="badge-unit">${escapeHtml(c.unit)}</span>` : ''}
+          </div>
+          <span class="item-amount">${formatMoney(amount)}</span>
+        </div>
+        <div class="item-summary">${escapeHtml(c?.summary || ch.code)}</div>
+        <div class="item-card-bottom">
+          <span>
+            ${isChapter
+              ? `${subChildren.length} elemento${subChildren.length === 1 ? '' : 's'} · Pulsa para abrir`
+              : `${formatNum(qty, bc3.meta.decimals.medicion)} × ${formatNum(unitPrice, bc3.meta.decimals.precio)} ${bc3.meta.currency}`}
+          </span>
+          <div class="item-tags">
+            ${hasText ? '<span class="mini-tag">Texto</span>' : ''}
+            ${hasMeas ? `<span class="mini-tag">${meas.lines.length} med.</span>` : ''}
+            ${!isChapter && subChildren.length ? '<span class="mini-tag">Desc.</span>' : ''}
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  els.itemsList.querySelectorAll('.item-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const ch = children[Number(card.dataset.idx)];
+      const c = bc3.concepts.get(ch.code);
+      const subChildren = bc3.decompositions.get(ch.code) || [];
+      const isChapter = c?.isChapter || subChildren.some(sc => {
+        const scConcept = bc3.concepts.get(sc.code);
+        return scConcept?.isChapter || (bc3.decompositions.get(sc.code)?.length > 0 && !c?.unit);
+      });
+
+      const qty = getChildYield(current.code, ch);
+
+      if (isChapter && subChildren.length > 0) {
+        state.navStack.push({
+          code: ch.code,
+          parentCode: current.code,
+          yieldVal: qty,
+          label: c?.summary || ch.code
+        });
+        renderBudgetView();
+        setView('budget');
+        window.scrollTo(0, 0);
+      } else {
+        openDetail(ch.code, current.code, qty);
+      }
+    });
+  });
+}
+
+function renderSearchResults() {
+  const q = state.searchQuery.toLowerCase();
+  const bc3 = state.bc3;
+  const results = [];
+
+  for (const [code, c] of bc3.concepts) {
+    if (c.isRoot) continue;
+    const text = bc3.texts.get(code) || '';
+    if (
+      code.toLowerCase().includes(q) ||
+      c.summary.toLowerCase().includes(q) ||
+      text.toLowerCase().includes(q)
+    ) {
+      results.push({ code, concept: c, text });
+      if (results.length >= 80) break;
+    }
+  }
+
+  els.nodeSummary.classList.add('hidden');
+
+  if (!results.length) {
+    els.itemsList.innerHTML = `<div class="empty-state">No se encontraron partidas ni capítulos para "${escapeHtml(state.searchQuery)}".</div>`;
+    return;
+  }
+
+  els.itemsList.innerHTML = results.map((r, i) => {
+    const price = bc3.getEffectivePrice(r.code);
+    const hasChildren = (bc3.decompositions.get(r.code) || []).length > 0;
+    return `
+      <article class="item-card ${r.concept.isChapter ? 'is-chapter' : ''}" data-sidx="${i}">
+        <div class="item-card-top">
+          <div class="item-badges">
+            <span class="badge-code">${escapeHtml(r.code)}</span>
+            ${r.concept.isChapter ? '<span class="badge-chapter">CAP</span>' : ''}
+            ${r.concept.unit ? `<span class="badge-unit">${escapeHtml(r.concept.unit)}</span>` : ''}
+          </div>
+          <span class="item-amount">${formatMoney(price)}</span>
+        </div>
+        <div class="item-summary">${escapeHtml(r.concept.summary || r.code)}</div>
+        <div class="item-card-bottom">
+          <span>${r.text ? escapeHtml(r.text.slice(0, 95)) + (r.text.length > 95 ? '…' : '') : 'Sin descripción ampliada'}</span>
+          ${hasChildren ? '<span class="mini-tag">Con hijos</span>' : ''}
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  els.itemsList.querySelectorAll('.item-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const r = results[Number(card.dataset.sidx)];
+      openDetail(r.code, null, 1);
+    });
+  });
+}
+
+// ---------- Vista de Detalle Completo ----------
+
+function openDetail(code, parentCode, yieldVal = 1) {
+  state.detailStack.push({ code, parentCode, yieldVal });
+  renderDetailView();
+  setView('detail');
+  window.scrollTo(0, 0);
+}
+
+function renderDetailView() {
+  const bc3 = state.bc3;
+  const cur = state.detailStack[state.detailStack.length - 1];
+  const concept = bc3.concepts.get(cur.code);
+  const fullText = bc3.texts.get(cur.code);
+  const meas = bc3.getMeasurement(cur.parentCode, cur.code);
+  const decomp = bc3.decompositions.get(cur.code) || [];
+
+  const unitPrice = bc3.getEffectivePrice(cur.code);
+  const qty = meas && meas.total ? meas.total : (cur.yieldVal || 1);
+  const totalAmount = unitPrice * qty;
+
+  let html = `
+    <div class="detail-card">
+      <div class="detail-header-badges">
+        <span class="badge-code">${escapeHtml(cur.code)}</span>
+        ${concept?.unit ? `<span class="badge-unit">Ud: ${escapeHtml(concept.unit)}</span>` : ''}
+        ${concept?.date ? `<span class="badge-unit">${escapeHtml(concept.date)}</span>` : ''}
+      </div>
+      <h2 class="detail-title">${escapeHtml(concept?.summary || cur.code)}</h2>
+      <div class="detail-metrics">
+        <div class="metric-box">
+          <span class="metric-label">Medición</span>
+          <span class="metric-value">${formatNum(qty, bc3.meta.decimals.medicion)}</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Precio</span>
+          <span class="metric-value">${formatNum(unitPrice, bc3.meta.decimals.precio)} ${bc3.meta.currency}</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Importe</span>
+          <span class="metric-value highlight">${formatMoney(totalAmount)}</span>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Descripción completa (~T)
+  html += `
+    <div class="detail-card">
+      <h3 class="detail-section-title">Descripción completa</h3>
+      ${fullText
+        ? `<p class="detail-description">${escapeHtml(fullText)}</p>`
+        : `<p class="detail-description" style="color:var(--text-light)">Esta partida no incluye texto descriptivo adicional en este archivo.</p>`}
+    </div>
+  `;
+
+  // Mediciones (~M)
+  if (meas && meas.lines.length > 0) {
+    html += `
+      <div class="detail-card">
+        <h3 class="detail-section-title">Desglose de mediciones (${meas.lines.length} líneas)</h3>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Comentario</th>
+                <th class="num">Uds</th>
+                <th class="num">Largo</th>
+                <th class="num">Ancho</th>
+                <th class="num">Alto</th>
+                <th class="num">Parcial</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${meas.lines.map(l => {
+                const isSub = l.type === '1' || l.type === '2';
+                return `
+                  <tr class="${isSub ? 'subtotal-row' : ''}">
+                    <td>${escapeHtml(l.comment || (isSub ? 'Subtotal' : '—'))}</td>
+                    <td class="num">${escapeHtml(l.uds)}</td>
+                    <td class="num">${escapeHtml(l.length)}</td>
+                    <td class="num">${escapeHtml(l.width)}</td>
+                    <td class="num">${escapeHtml(l.height)}</td>
+                    <td class="num">${l.partial !== null ? formatNum(l.partial, bc3.meta.decimals.medicion) : ''}</td>
+                  </tr>
+                `;
+              }).join('')}
+              <tr class="subtotal-row">
+                <td colspan="5">Total medición</td>
+                <td class="num">${formatNum(meas.total, bc3.meta.decimals.medicion)} ${escapeHtml(concept?.unit || '')}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  // Descomposición (~D)
+  if (decomp.length > 0) {
+    let runningBase = 0;
+    html += `
+      <div class="detail-card">
+        <h3 class="detail-section-title">Descomposición (${decomp.length} componentes)</h3>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Código / Concepto</th>
+                <th class="num">Rend.</th>
+                <th class="num">Precio</th>
+                <th class="num">Importe</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${decomp.map((d, idx) => {
+                const dc = bc3.concepts.get(d.code);
+                const isPct = d.code.startsWith('%');
+                const dPrice = isPct ? runningBase * (d.yieldVal / 100) : bc3.getEffectivePrice(d.code);
+                const dQty = isPct ? 1 : d.yieldVal * d.factor;
+                const dAmt = isPct ? dPrice * d.factor : dPrice * dQty;
+                if (!isPct) runningBase += dAmt;
+                return `
+                  <tr class="decomp-row" data-didx="${idx}">
+                    <td>
+                      <div style="font-weight:700;color:var(--primary);font-size:0.78rem">${escapeHtml(d.code)} ${dc?.unit ? `(${escapeHtml(dc.unit)})` : ''}</div>
+                      <div>${escapeHtml(dc?.summary || d.code)}</div>
+                    </td>
+                    <td class="num">${isPct ? formatNum(d.yieldVal, 2) + '%' : formatNum(dQty, bc3.meta.decimals.rendimiento)}</td>
+                    <td class="num">${formatNum(isPct ? runningBase : dPrice, bc3.meta.decimals.precio)}</td>
+                    <td class="num"><strong>${formatMoney(dAmt)}</strong></td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  els.detailContent.innerHTML = html;
+
+  // Permitir pulsar un componente del descompuesto para ver su detalle
+  els.detailContent.querySelectorAll('.decomp-row').forEach(row => {
+    row.addEventListener('click', () => {
+      const d = decomp[Number(row.dataset.didx)];
+      if (!d.code.startsWith('%')) {
+        openDetail(d.code, cur.code, d.yieldVal * d.factor);
+      }
+    });
+  });
+}
+
+// ---------- Eventos ----------
+
+els.fileInput.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (file) handleFile(file);
+  e.target.value = '';
+});
+
+els.dropZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  els.dropZone.classList.add('dragover');
+});
+els.dropZone.addEventListener('dragleave', () => {
+  els.dropZone.classList.remove('dragover');
+});
+els.dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  els.dropZone.classList.remove('dragover');
+  const file = e.dataTransfer?.files?.[0];
+  if (file) handleFile(file);
+});
+
+els.btnBack.addEventListener('click', () => {
+  if (!els.detailView.classList.contains('hidden')) {
+    state.detailStack.pop();
+    if (state.detailStack.length > 0) {
+      renderDetailView();
+      setView('detail');
+    } else {
+      renderBudgetView();
+      setView('budget');
+    }
+    return;
+  }
+
+  if (state.searchQuery) {
+    state.searchQuery = '';
+    els.searchInput.value = '';
+    els.btnClearSearch.classList.add('hidden');
+    renderBudgetView();
+    setView('budget');
+    return;
+  }
+
+  if (state.navStack.length > 1) {
+    state.navStack.pop();
+    renderBudgetView();
+    setView('budget');
+  }
+});
+
+els.btnHome.addEventListener('click', () => {
+  state.detailStack = [];
+  setView('welcome');
+  renderRecentFiles();
+});
+
+els.searchInput.addEventListener('input', (e) => {
+  state.searchQuery = e.target.value.trim();
+  els.btnClearSearch.classList.toggle('hidden', !state.searchQuery);
+  renderBudgetView();
+  setView('budget');
+});
+
+els.btnClearSearch.addEventListener('click', () => {
+  state.searchQuery = '';
+  els.searchInput.value = '';
+  els.btnClearSearch.classList.add('hidden');
+  renderBudgetView();
+  setView('budget');
+});
+
+// PWA Install & Service Worker
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  state.deferredPrompt = e;
+  els.btnInstall.classList.remove('hidden');
+});
+
+els.btnInstall.addEventListener('click', async () => {
+  if (!state.deferredPrompt) return;
+  state.deferredPrompt.prompt();
+  await state.deferredPrompt.userChoice;
+  state.deferredPrompt = null;
+  els.btnInstall.classList.add('hidden');
+});
+
+
+
+renderRecentFiles();
+
+})();
+</script>
+</body>
+</html>

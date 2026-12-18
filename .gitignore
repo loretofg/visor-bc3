@@ -1,0 +1,11 @@
+# Evitar subir presupuestos reales por accidente
+*.bc3
+*.BC3
+*.pzh
+*.pzha
+*.dbz
+*.dbd
+*.dat
+*.idx
+.DS_Store
+Thumbs.db

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f4c81"/>
+      <stop offset="100%" stop-color="#1e78c8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="96" y="88" width="320" height="336" rx="28" fill="#ffffff" opacity="0.96"/>
+  <rect x="132" y="136" width="160" height="24" rx="12" fill="#0f4c81"/>
+  <rect x="132" y="186" width="248" height="16" rx="8" fill="#cbd5e1"/>
+  <rect x="132" y="218" width="210" height="16" rx="8" fill="#cbd5e1"/>
+  <rect x="132" y="266" width="248" height="2" fill="#e2e8f0"/>
+  <rect x="132" y="294" width="120" height="20" rx="10" fill="#1e78c8"/>
+  <rect x="284" y="294" width="96" height="20" rx="10" fill="#10b981"/>
+  <rect x="132" y="338" width="148" height="20" rx="10" fill="#64748b"/>
+  <rect x="300" y="338" width="80" height="20" rx="10" fill="#0f4c81"/>
+  <text x="256" y="400" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-size="38" fill="#0f4c81">BC3</text>
+</svg>
