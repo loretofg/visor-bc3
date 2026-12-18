@@ -76,6 +76,17 @@
         </div>
       </div>
 
+      <div class="view-toolbar" id="view-toolbar">
+        <div class="segmented-control" role="tablist">
+          <button id="btn-mode-tree" class="seg-btn active" role="tab" aria-selected="true">Árbol completo</button>
+          <button id="btn-mode-drill" class="seg-btn" role="tab" aria-selected="false">Por niveles</button>
+        </div>
+        <div class="tree-actions" id="tree-actions">
+          <button id="btn-expand-all" class="tree-action-btn" title="Desplegar todos los capítulos y partidas">Desplegar todo</button>
+          <button id="btn-collapse-all" class="tree-action-btn" title="Contraer a capítulos principales">Contraer</button>
+        </div>
+      </div>
+
       <nav id="breadcrumbs" class="breadcrumbs" aria-label="Ruta del presupuesto"></nav>
 
       <div id="current-node-summary" class="node-summary-card"></div>

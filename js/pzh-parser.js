@@ -123,43 +123,77 @@ export function parsePZH(arrayBuffer, fileName = 'presupuesto.pzh') {
     let unit = '';
     let summary = '';
     let price = 0;
+    let impPres = 0;
+    let canPres = 0;
 
-    // Buscar campos TLV tras el código (off + 17)
-    let cursor = off + 17;
-    // Saltar flags fijos hasta encontrar tag 0x04 (origen), 0x05 (unidad) o 0x06 (resumen)
-    for (let k = cursor; k < end - 2; k++) {
-      if (bytes[k] === 0x04 && k + 1 < end && bytes[k + 1] >= 0x20) {
-        const s = readCString(bytes, k + 1, end);
-        k = s.next - 1;
-        // Tras 0x04 puede venir 0x05 (unidad) y 0x06 (resumen)
-        if (s.next < end && bytes[s.next] === 0x05) {
-          const u = readCString(bytes, s.next + 1, end);
-          unit = u.text.trim();
-          if (u.next < end && bytes[u.next] === 0x06) {
-            const r = readCString(bytes, u.next + 1, end);
-            summary = r.text.trim();
-            if (r.next + 9 <= end && bytes[r.next] === 0x07) {
-              const pVal = readF64(r.next + 1);
-              if (Number.isFinite(pVal)) price = pVal;
-            }
-          }
-        } else if (s.next < end && bytes[s.next] === 0x06) {
-          const r = readCString(bytes, s.next + 1, end);
-          summary = r.text.trim();
-          if (r.next + 9 <= end && bytes[r.next] === 0x07) {
-            const pVal = readF64(r.next + 1);
-            if (Number.isFinite(pVal)) price = pVal;
-          }
-        }
+    // Recorrer tags TLV del registro desde off + 17
+    let k = off + 17;
+    while (k < end) {
+      const tag = bytes[k++];
+      if (tag === 0x01) {
+        k += 2; // 2 bytes flags
+      } else if (tag === 0x02 || tag === 0x03 || tag === 0x0d || tag === 0x0e || tag === 0x0f || tag === 0x10 || tag === 0x3a || tag === 0x43) {
+        k += 1;
+      } else if (tag === 0x04) {
+        const s = readCString(bytes, k, end);
+        k = s.next;
+      } else if (tag === 0x05) {
+        const u = readCString(bytes, k, end);
+        unit = u.text.trim();
+        k = u.next;
+      } else if (tag === 0x06) {
+        const r = readCString(bytes, k, end);
+        summary = r.text.trim();
+        k = r.next;
+      } else if (tag === 0x08) {
+        k += 2; // fecha uint16
+      } else if (tag === 0x09 && k + 8 <= end) {
+        const v = readF64(k);
+        if (Number.isFinite(v)) price = v;
+        k += 8;
+      } else if (tag === 0x34 && k + 8 <= end) {
+        const v = readF64(k);
+        if (Number.isFinite(v)) impPres = v;
+        k += 8;
+      } else if (tag === 0x42 && k + 8 <= end) {
+        const v = readF64(k);
+        if (Number.isFinite(v)) canPres = v;
+        k += 8;
+      } else if (
+        (tag === 0x0a || tag === 0x0b || tag === 0x0c ||
+         tag === 0x35 || tag === 0x36 || tag === 0x37 ||
+         tag === 0x38 || tag === 0x39 || tag === 0x44 || tag === 0x45) &&
+        k + 8 <= end
+      ) {
+        k += 8; // otros doubles (PrObj, PrReal, PrCert, etc.)
+      } else {
+        // Fallback: si tras 0x06 todavía no leímos 0x09, buscarlo directamente
         break;
       }
     }
+
+    // Fallback seguro por si algún tag intermedio desconocido detuvo el bucle antes de 0x08..0x09
+    if (price === 0 && impPres === 0) {
+      for (let m = off + 20; m <= end - 11; m++) {
+        // Patrón muy característico en Presto 8.8: 0x00 (fin resumen) 0x08 <2B fecha> 0x09 <8B double PrPres>
+        if (bytes[m] === 0x00 && bytes[m + 1] === 0x08 && bytes[m + 4] === 0x09) {
+          const v = readF64(m + 5);
+          if (Number.isFinite(v) && Math.abs(v) < 1e10) {
+            price = v;
+            break;
+          }
+        }
+      }
+    }
+
+    const finalConceptPrice = price !== 0 ? price : impPres;
 
     const conceptObj = {
       code,
       unit,
       summary: summary || code,
-      price,
+      price: finalConceptPrice,
+      canPres,
       date: '',
       type: '0',
       isRoot: false,
@@ -358,7 +392,7 @@ export function parsePZH(arrayBuffer, fileName = 'presupuesto.pzh') {
     if (partial !== null) m.total += partial;
   }
 
-  // Cálculo de precios efectivos (si el .pzh incluye precios)
+  // Cálculo de precios efectivos (respetando PrPres almacenado por Presto cuando > 0)
   const priceCache = new Map();
   function getEffectivePrice(code, visited = new Set()) {
     if (priceCache.has(code)) return priceCache.get(code);
@@ -366,13 +400,13 @@ export function parsePZH(arrayBuffer, fileName = 'presupuesto.pzh') {
 
     const concept = concepts.get(code);
     const basePrice = concept ? concept.price : 0;
-    const children = decompositions.get(code);
-
-    if (!children || children.length === 0) {
+    if (basePrice > 0) {
       priceCache.set(code, basePrice);
       return basePrice;
     }
-    if (basePrice > 0 && concept && !concept.isChapter && !concept.isRoot) {
+
+    const children = decompositions.get(code);
+    if (!children || children.length === 0) {
       priceCache.set(code, basePrice);
       return basePrice;
     }

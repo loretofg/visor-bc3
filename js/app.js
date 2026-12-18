@@ -18,6 +18,12 @@ const els = {
   btnInstall: document.getElementById('btn-install'),
   searchInput: document.getElementById('search-input'),
   btnClearSearch: document.getElementById('btn-clear-search'),
+  viewToolbar: document.getElementById('view-toolbar'),
+  btnModeTree: document.getElementById('btn-mode-tree'),
+  btnModeDrill: document.getElementById('btn-mode-drill'),
+  treeActions: document.getElementById('tree-actions'),
+  btnExpandAll: document.getElementById('btn-expand-all'),
+  btnCollapseAll: document.getElementById('btn-collapse-all'),
   breadcrumbs: document.getElementById('breadcrumbs'),
   nodeSummary: document.getElementById('current-node-summary'),
   itemsList: document.getElementById('items-list'),
@@ -27,6 +33,9 @@ const els = {
 
 const state = {
   bc3: null,
+  viewMode: 'tree',  // 'tree' (árbol completo) | 'drill' (por niveles)
+  expandedNodes: new Set(),
+  lastScrollY: 0,
   navStack: [],      // [{ code, parentCode, label, yieldVal }]
   detailStack: [],   // [{ code, parentCode, yieldVal }]
   searchQuery: '',
@@ -88,7 +97,8 @@ function setView(viewName) {
       : state.bc3.meta.fileName;
     els.headerSubtitle.classList.remove('hidden');
     els.btnHome.classList.remove('hidden');
-    els.btnBack.classList.toggle('hidden', state.navStack.length <= 1 && !state.searchQuery);
+    const canGoBack = state.searchQuery || (state.viewMode === 'drill' && state.navStack.length > 1);
+    els.btnBack.classList.toggle('hidden', !canGoBack);
   } else if (viewName === 'detail') {
     const cur = state.detailStack[state.detailStack.length - 1];
     const concept = state.bc3.concepts.get(cur.code);
@@ -139,6 +149,11 @@ async function loadBC3Buffer(buffer, fileName, saveToDb = true) {
       yieldVal: 1,
       label: rootConcept?.summary || 'Presupuesto'
     }];
+
+    // Preparar árbol inicial: abrir automáticamente los capítulos que contienen subcapítulos
+    state.expandedNodes = new Set();
+    initDefaultTreeExpansion();
+    state.lastScrollY = 0;
 
     if (saveToDb) {
       await saveRecentFile(fileName, buffer, rootConcept?.summary || fileName);
@@ -231,14 +246,87 @@ function getChildYield(parentCode, childRel) {
   return childRel.yieldVal * childRel.factor;
 }
 
+function isChapterNode(code) {
+  const bc3 = state.bc3;
+  const c = bc3.concepts.get(code);
+  if (c?.isRoot) return true;
+  if (c?.isChapter) return true;
+  const subChildren = bc3.decompositions.get(code) || [];
+  if (!subChildren.length) return false;
+  return subChildren.some(sc => {
+    const scConcept = bc3.concepts.get(sc.code);
+    return scConcept?.isChapter || (bc3.decompositions.get(sc.code)?.length > 0 && !c?.unit);
+  });
+}
+
+function initDefaultTreeExpansion() {
+  const bc3 = state.bc3;
+  if (!bc3) return;
+  const visited = new Set();
+  function walk(code, pathPrefix) {
+    if (visited.has(code)) return;
+    visited.add(code);
+    const children = bc3.decompositions.get(code) || [];
+    for (let i = 0; i < children.length; i++) {
+      const ch = children[i];
+      if (isChapterNode(ch.code)) {
+        const nodeKey = `${pathPrefix}/${ch.code}#${i}`;
+        const sub = bc3.decompositions.get(ch.code) || [];
+        // Si este capítulo tiene subcapítulos, expandirlo por defecto para mostrar todo el esquema de capítulos
+        if (sub.some(s => isChapterNode(s.code))) {
+          state.expandedNodes.add(nodeKey);
+        }
+        walk(ch.code, nodeKey);
+      }
+    }
+  }
+  walk(bc3.rootCode, 'root');
+}
+
+function expandAllTreeNodes() {
+  const bc3 = state.bc3;
+  if (!bc3) return;
+  state.expandedNodes = new Set();
+  const visited = new Set();
+  function walk(code, pathPrefix) {
+    if (visited.has(code)) return;
+    visited.add(code);
+    const children = bc3.decompositions.get(code) || [];
+    for (let i = 0; i < children.length; i++) {
+      const ch = children[i];
+      if (isChapterNode(ch.code)) {
+        const nodeKey = `${pathPrefix}/${ch.code}#${i}`;
+        state.expandedNodes.add(nodeKey);
+        walk(ch.code, nodeKey);
+      }
+    }
+  }
+  walk(bc3.rootCode, 'root');
+}
+
 function renderBudgetView() {
-  renderBreadcrumbs();
   const bc3 = state.bc3;
 
-  if (state.searchQuery) {
+  // Sincronizar barra de modo y controles
+  const isSearch = Boolean(state.searchQuery);
+  els.viewToolbar.classList.toggle('hidden', isSearch);
+  els.btnModeTree.classList.toggle('active', state.viewMode === 'tree');
+  els.btnModeDrill.classList.toggle('active', state.viewMode === 'drill');
+  els.treeActions.classList.toggle('hidden', state.viewMode !== 'tree');
+  els.breadcrumbs.classList.toggle('hidden', !isSearch && state.viewMode === 'tree');
+
+  if (isSearch) {
+    renderBreadcrumbs();
     renderSearchResults();
     return;
   }
+
+  if (state.viewMode === 'tree') {
+    renderTreeView();
+    return;
+  }
+
+  renderBreadcrumbs();
 
   const current = state.navStack[state.navStack.length - 1];
   const concept = bc3.concepts.get(current.code);
@@ -268,10 +356,7 @@ function renderBudgetView() {
   els.itemsList.innerHTML = children.map((ch, index) => {
     const c = bc3.concepts.get(ch.code);
     const subChildren = bc3.decompositions.get(ch.code) || [];
-    const isChapter = c?.isChapter || subChildren.some(sc => {
-      const scConcept = bc3.concepts.get(sc.code);
-      return scConcept?.isChapter || (bc3.decompositions.get(sc.code)?.length > 0 && !c?.unit);
-    });
+    const isChapter = isChapterNode(ch.code);
 
     const meas = bc3.getMeasurement(current.code, ch.code);
     const hasText = bc3.texts.has(ch.code);
@@ -316,11 +401,7 @@ function renderBudgetView() {
       const ch = children[Number(card.dataset.idx)];
       const c = bc3.concepts.get(ch.code);
       const subChildren = bc3.decompositions.get(ch.code) || [];
-      const isChapter = c?.isChapter || subChildren.some(sc => {
-        const scConcept = bc3.concepts.get(sc.code);
-        return scConcept?.isChapter || (bc3.decompositions.get(sc.code)?.length > 0 && !c?.unit);
-      });
-
+      const isChapter = isChapterNode(ch.code);
       const qty = getChildYield(current.code, ch);
 
       if (isChapter && subChildren.length > 0) {
@@ -335,6 +416,138 @@ function renderBudgetView() {
         window.scrollTo(0, 0);
       } else {
         openDetail(ch.code, current.code, qty);
+      }
+    });
+  });
+}
+
+function renderTreeView() {
+  const bc3 = state.bc3;
+  const rootConcept = bc3.concepts.get(bc3.rootCode);
+  const rootChildren = bc3.decompositions.get(bc3.rootCode) || [];
+  const totalAmount = bc3.getEffectivePrice(bc3.rootCode);
+
+  els.nodeSummary.classList.remove('hidden');
+  els.nodeSummary.innerHTML = `
+    <div class="node-summary-top">
+      <div>
+        <span class="node-code">${escapeHtml(bc3.rootCode)}</span>
+        <h2 class="node-title">${escapeHtml(rootConcept?.summary || bc3.meta.fileName)}</h2>
+      </div>
+    </div>
+    <div class="node-summary-bottom">
+      <span class="node-count">${rootChildren.length} capítulo${rootChildren.length === 1 ? '' : 's'} principales</span>
+      <span class="node-total">${formatMoney(totalAmount)}</span>
+    </div>
+  `;
+
+  if (!rootChildren.length) {
+    els.itemsList.innerHTML = `<div class="empty-state">Este presupuesto no contiene capítulos ni partidas.</div>`;
+    return;
+  }
+
+  const rows = [];
+
+  function buildRows(parentCode, pathPrefix, depth, ancestorSet) {
+    const children = bc3.decompositions.get(parentCode) || [];
+    let runningBase = 0;
+
+    for (let i = 0; i < children.length; i++) {
+      const ch = children[i];
+      if (ancestorSet.has(ch.code)) continue;
+
+      const c = bc3.concepts.get(ch.code);
+      const subChildren = bc3.decompositions.get(ch.code) || [];
+      const isChapter = isChapterNode(ch.code) && subChildren.length > 0;
+      const nodeKey = `${pathPrefix}/${ch.code}#${i}`;
+      const isOpen = isChapter && state.expandedNodes.has(nodeKey);
+
+      const meas = bc3.getMeasurement(parentCode, ch.code);
+      const hasText = bc3.texts.has(ch.code);
+      const hasMeas = Boolean(meas && meas.lines.length);
+      const unitPrice = ch.code.startsWith('%')
+        ? runningBase * (ch.yieldVal / 100)
+        : bc3.getEffectivePrice(ch.code);
+      const qty = ch.code.startsWith('%') ? 1 : getChildYield(parentCode, ch);
+      const amount = ch.code.startsWith('%') ? unitPrice * ch.factor : unitPrice * qty;
+      if (!ch.code.startsWith('%')) runningBase += amount;
+
+      const rowIndex = rows.length;
+      rows.push({
+        isChapter,
+        nodeKey,
+        code: ch.code,
+        parentCode,
+        qty,
+        unitPrice,
+        amount,
+        depth,
+        isOpen,
+        subCount: subChildren.length,
+        unit: c?.unit || '',
+        summary: c?.summary || ch.code,
+        hasText,
+        measLines: hasMeas ? meas.lines.length : 0,
+        hasDecomp: !isChapter && subChildren.length > 0
+      });
+
+      if (isOpen) {
+        const nextAnc = new Set(ancestorSet);
+        nextAnc.add(ch.code);
+        buildRows(ch.code, nodeKey, depth + 1, nextAnc);
+      }
+    }
+  }
+
+  buildRows(bc3.rootCode, 'root', 0, new Set([bc3.rootCode]));
+
+  els.itemsList.innerHTML = `<div class="tree-container">${rows.map((r, idx) => {
+    const padLeft = 10 + Math.min(r.depth, 5) * 16;
+    const levelClass = r.isChapter ? `tree-chapter level-${Math.min(r.depth, 2)}` : 'tree-part';
+    return `
+      <div class="tree-row ${levelClass}" data-ridx="${idx}" style="padding-left:${padLeft}px">
+        ${r.isChapter
+          ? `<span class="tree-toggle ${r.isOpen ? 'open' : ''}">▸</span>`
+          : `<span class="tree-dot">•</span>`}
+        <div class="tree-body">
+          <div class="tree-line-top">
+            <div class="tree-title-wrap">
+              <span class="tree-code">${escapeHtml(r.code)}</span>
+              ${r.unit ? `<span class="badge-unit">${escapeHtml(r.unit)}</span>` : ''}
+              <span class="tree-name">${escapeHtml(r.summary)}</span>
+            </div>
+            <span class="tree-amount">${formatMoney(r.amount)}</span>
+          </div>
+          <div class="tree-line-sub">
+            <span>
+              ${r.isChapter
+                ? `${r.subCount} elemento${r.subCount === 1 ? '' : 's'}`
+                : `${formatNum(r.qty, bc3.meta.decimals.medicion)} × ${formatNum(r.unitPrice, bc3.meta.decimals.precio)} ${bc3.meta.currency}`}
+            </span>
+            <div class="item-tags">
+              ${r.hasText ? '<span class="mini-tag">Texto</span>' : ''}
+              ${r.measLines ? `<span class="mini-tag">${r.measLines} med.</span>` : ''}
+              ${r.hasDecomp ? '<span class="mini-tag">Desc.</span>' : ''}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('')}</div>`;
+
+  els.itemsList.querySelectorAll('.tree-row').forEach(el => {
+    el.addEventListener('click', () => {
+      const r = rows[Number(el.dataset.ridx)];
+      if (r.isChapter) {
+        if (state.expandedNodes.has(r.nodeKey)) {
+          state.expandedNodes.delete(r.nodeKey);
+        } else {
+          state.expandedNodes.add(r.nodeKey);
+        }
+        renderTreeView();
+      } else {
+        state.lastScrollY = window.scrollY;
+        openDetail(r.code, r.parentCode, r.qty);
       }
     });
   });
@@ -580,6 +793,7 @@ els.btnBack.addEventListener('click', () => {
     } else {
       renderBudgetView();
       setView('budget');
+      window.scrollTo(0, state.lastScrollY || 0);
     }
     return;
   }
@@ -619,6 +833,30 @@ els.btnClearSearch.addEventListener('click', () => {
   els.btnClearSearch.classList.add('hidden');
   renderBudgetView();
   setView('budget');
+});
+
+els.btnModeTree.addEventListener('click', () => {
+  if (state.viewMode === 'tree') return;
+  state.viewMode = 'tree';
+  renderBudgetView();
+  setView('budget');
+});
+
+els.btnModeDrill.addEventListener('click', () => {
+  if (state.viewMode === 'drill') return;
+  state.viewMode = 'drill';
+  renderBudgetView();
+  setView('budget');
+});
+
+els.btnExpandAll.addEventListener('click', () => {
+  expandAllTreeNodes();
+  renderTreeView();
+});
+
+els.btnCollapseAll.addEventListener('click', () => {
+  state.expandedNodes.clear();
+  renderTreeView();
 });
 
 // PWA Install & Service Worker
